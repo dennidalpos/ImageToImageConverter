@@ -156,9 +156,9 @@ public class ConversionEngineTests
     {
         using var t = new TestFolder();
         string src = t.CreateImage(Path.Combine("in", "2024", "x.png"));
-        var items = new[] { ImageInspector.Inspect(src, t.PathOf("in")) };
+        var items = new[] { ImageInspector.Inspect(src, t.PathOf("in"), cancellationToken: TestContext.Current.CancellationToken) };
         var options = new ConversionOptions { TargetFormatId = "jpeg", DestinationMode = DestinationMode.OutputFolder, OutputFolder = t.PathOf("out") };
-        var summary = await ConversionEngine.ConvertAsync(items, options);
+        var summary = await ConversionEngine.ConvertAsync(items, options, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(1, summary.Converted);
         Assert.True(File.Exists(t.PathOf("out", "2024", "x.jpg")));
     }

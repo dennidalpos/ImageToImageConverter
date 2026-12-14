@@ -37,7 +37,7 @@ Push-Location $root
 try {
     if (-not $SkipTests) {
         Write-Host "==> Test" -ForegroundColor Cyan
-        dotnet test "tests/ImageToImageConverter.Core.Tests" -c $Configuration --nologo
+        dotnet test --project "tests/ImageToImageConverter.Core.Tests" -c $Configuration
         if ($LASTEXITCODE -ne 0) { throw "Test falliti (codice $LASTEXITCODE)." }
     }
 

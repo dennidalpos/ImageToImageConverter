@@ -8,10 +8,13 @@ namespace ImageToImageConverter.Core.Tests;
 
 /// <summary>
 /// HEIC in uscita passa dal codificatore HEIF di Windows, presente solo con l'estensione HEVC Video.
-/// Senza codificatore i test che convertono terminano subito: xUnit 2 non permette di saltarli a runtime.
+/// Senza codificatore i test che convertono risultano Skipped.
 /// </summary>
 public class HeicOutputTests
 {
+    private static void SkipWithoutEncoder() =>
+        Assert.SkipUnless(WicHeifEncoder.IsAvailable, "Windows HEIF encoder not available (install the HEVC Video Extensions).");
+
     private static void AddExif(MagickImage image)
     {
         var exif = new ExifProfile();
@@ -48,10 +51,7 @@ public class HeicOutputTests
     [Fact]
     public async Task Convert_ToHeic_WritesAReadableFileWithResizeAndExif()
     {
-        if (!WicHeifEncoder.IsAvailable)
-        {
-            return;
-        }
+        SkipWithoutEncoder();
         using var t = new TestFolder();
         string source = t.CreateImage("photo.jpg", 1200, 800, MagickFormat.Jpeg, customize: AddExif);
 
@@ -79,10 +79,7 @@ public class HeicOutputTests
     [Fact]
     public async Task Convert_ToHeic_RemoveGps_KeepsCameraButDropsPosition()
     {
-        if (!WicHeifEncoder.IsAvailable)
-        {
-            return;
-        }
+        SkipWithoutEncoder();
         using var t = new TestFolder();
         string source = t.CreateImage("photo.jpg", 320, 240, MagickFormat.Jpeg, customize: AddExif);
 
@@ -97,10 +94,7 @@ public class HeicOutputTests
     [Fact]
     public async Task Convert_ToHeic_RemoveAll_WritesNoExif()
     {
-        if (!WicHeifEncoder.IsAvailable)
-        {
-            return;
-        }
+        SkipWithoutEncoder();
         using var t = new TestFolder();
         string source = t.CreateImage("photo.jpg", 320, 240, MagickFormat.Jpeg, customize: AddExif);
 
@@ -113,10 +107,7 @@ public class HeicOutputTests
     [Fact]
     public async Task Convert_ToHeic_TransparentPng_IsFlattenedOnWhite()
     {
-        if (!WicHeifEncoder.IsAvailable)
-        {
-            return;
-        }
+        SkipWithoutEncoder();
         using var t = new TestFolder();
         string source = t.CreateImage("logo.png", 64, 64, MagickFormat.Png, alpha: true,
             customize: img => img.ColorAlpha(MagickColors.Transparent));
@@ -131,10 +122,7 @@ public class HeicOutputTests
     [Fact]
     public async Task Convert_ToHeic_LowerQualityMakesSmallerFiles()
     {
-        if (!WicHeifEncoder.IsAvailable)
-        {
-            return;
-        }
+        SkipWithoutEncoder();
         using var t = new TestFolder();
         string source = t.CreateImage("photo.png", 800, 600, MagickFormat.Png,
             customize: img => img.AddNoise(NoiseType.Gaussian, 2));

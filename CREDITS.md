@@ -9,6 +9,6 @@ ImageToImageConverter's own code is released under the [MIT License](LICENSE). T
 | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) | MVVM helpers | MIT |
 | [.NET runtime and WPF](https://github.com/dotnet) | Self-contained runtime included in the single-file build | MIT |
 
-Test-only dependencies (xUnit, Microsoft.NET.Test.Sdk, coverlet) are not redistributed.
+Test-only dependencies (xUnit v3 and Microsoft.Testing.Platform) are not redistributed.
 
 If you redistribute the published executable, include this file and the license texts of the components above.

@@ -97,7 +97,7 @@ public class TempFileTests
         File.SetLastWriteTimeUtc(stale, old);
         File.SetLastWriteTimeUtc(foreignOld, old);
 
-        var found = FileScanner.Scan([t.Root], includeSubfolders: true);
+        var found = FileScanner.Scan([t.Root], includeSubfolders: true, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Single(found);
         Assert.False(File.Exists(stale));
@@ -110,7 +110,7 @@ public class TempFileTests
     {
         using var t = new TestFolder();
         string source = t.CreateImage(Path.Combine("in", "a.png"));
-        var item = ImageInspector.Inspect(source, t.PathOf("in"));
+        var item = ImageInspector.Inspect(source, t.PathOf("in"), cancellationToken: TestContext.Current.CancellationToken);
         string outDir = t.PathOf("out");
         Directory.CreateDirectory(outDir);
         string stale = Path.Combine(outDir, ".old.jpg.0a1b2c3d.tmp");
@@ -130,7 +130,7 @@ public class TempFileTests
             DestinationMode = DestinationMode.OutputFolder,
             OutputFolder = outDir,
         };
-        var summary = await ConversionEngine.ConvertAsync([item], options);
+        var summary = await ConversionEngine.ConvertAsync([item], options, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(1, summary.Converted);
         Assert.False(File.Exists(stale));
@@ -147,7 +147,7 @@ public class TempFileTests
         File.WriteAllText(stale, "x");
         File.SetLastWriteTimeUtc(stale, DateTime.UtcNow - TimeSpan.FromDays(3));
 
-        FileScanner.Scan([t.Root], includeSubfolders: false);
+        FileScanner.Scan([t.Root], includeSubfolders: false, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(File.Exists(stale));
     }

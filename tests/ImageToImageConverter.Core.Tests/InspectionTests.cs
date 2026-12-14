@@ -43,7 +43,7 @@ public class InspectionTests
     {
         using var t = new TestFolder();
         string path = t.CreateImage("a.png", 120, 80);
-        var item = ImageInspector.Inspect(path, t.Root, deepCheck: true);
+        var item = ImageInspector.Inspect(path, t.Root, deepCheck: true, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(InspectionResult.Ok, item.Result);
         Assert.Equal(120u, item.Width);
         Assert.Equal(80u, item.Height);
@@ -55,7 +55,7 @@ public class InspectionTests
     {
         using var t = new TestFolder();
         string path = t.CreateImage("foto.heic", format: MagickFormat.Jpeg);
-        var item = ImageInspector.Inspect(path, t.Root);
+        var item = ImageInspector.Inspect(path, t.Root, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(InspectionResult.ExtensionMismatch, item.Result);
         Assert.Equal("jpeg", item.DetectedFormatId);
         Assert.True(item.Width > 0);
@@ -67,8 +67,8 @@ public class InspectionTests
         using var t = new TestFolder();
         File.WriteAllBytes(t.PathOf("vuoto.jpg"), []);
         File.WriteAllBytes(t.PathOf("rotto.png"), [0x89, (byte)'P', (byte)'N', (byte)'G', 1, 2, 3, 4, 5, 6]);
-        Assert.Equal(InspectionResult.Unreadable, ImageInspector.Inspect(t.PathOf("vuoto.jpg"), t.Root).Result);
-        Assert.Equal(InspectionResult.Unreadable, ImageInspector.Inspect(t.PathOf("rotto.png"), t.Root).Result);
+        Assert.Equal(InspectionResult.Unreadable, ImageInspector.Inspect(t.PathOf("vuoto.jpg"), t.Root, cancellationToken: TestContext.Current.CancellationToken).Result);
+        Assert.Equal(InspectionResult.Unreadable, ImageInspector.Inspect(t.PathOf("rotto.png"), t.Root, cancellationToken: TestContext.Current.CancellationToken).Result);
     }
 
     [Fact]
@@ -80,8 +80,8 @@ public class InspectionTests
         File.WriteAllText(t.PathOf("note.txt"), "x");
         File.WriteAllText(t.PathOf(".a.jpg.1234.tmp"), "x");
 
-        Assert.Single(FileScanner.Scan([t.Root], includeSubfolders: false));
-        var all = FileScanner.Scan([t.Root, t.PathOf("a.png")], includeSubfolders: true);
+        Assert.Single(FileScanner.Scan([t.Root], includeSubfolders: false, cancellationToken: TestContext.Current.CancellationToken));
+        var all = FileScanner.Scan([t.Root, t.PathOf("a.png")], includeSubfolders: true, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(2, all.Count);
         Assert.All(all, f => Assert.Equal(t.Root, f.RootFolder));
     }
