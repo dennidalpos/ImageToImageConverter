@@ -107,18 +107,27 @@ public static class OutputPlanner
         string fileName = BuildFileName(item, options, index, now);
         string candidate = Path.Combine(dir, fileName);
 
-        bool isSource = PathsEqual(candidate, item.FullPath);
+        // Il nome coincide con l'originale (es. un JPEG chiamato foto.heic convertito in HEIC), che non si
+        // sovrascrive mai: la destinazione naturale diventa "foto (1).heic". Così una nuova conversione la
+        // ritrova e applica la regola sui conflitti invece di creare ogni volta un'altra copia.
+        string naturalName = fileName;
+        if (PathsEqual(candidate, item.FullPath))
+        {
+            naturalName = $"{Path.GetFileNameWithoutExtension(fileName)} (1){Path.GetExtension(fileName)}";
+            candidate = Path.Combine(dir, naturalName);
+        }
+
         bool isReserved = reserved != null && reserved.Contains(candidate);
-        bool exists = !isSource && !isReserved && File.Exists(candidate);
+        bool exists = !isReserved && File.Exists(candidate);
 
         PlannedOutput result;
-        if (!isSource && !isReserved && !exists)
+        if (!isReserved && !exists)
         {
             result = new PlannedOutput(candidate, false, null);
         }
         else if (exists && options.ConflictPolicy == ConflictPolicy.Skip)
         {
-            return new PlannedOutput(null, false, LocalizedText.Of("Plan_AlreadyExists", fileName));
+            return new PlannedOutput(null, false, LocalizedText.Of("Plan_AlreadyExists", naturalName));
         }
         else if (exists && options.ConflictPolicy == ConflictPolicy.Overwrite)
         {

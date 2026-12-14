@@ -77,6 +77,41 @@ public class OutputPlannerTests
         Assert.Equal(t.PathOf("a (1).jpg"), plan.OutputPath);
     }
 
+    [Theory]
+    [InlineData(ConflictPolicy.Skip, null)]
+    [InlineData(ConflictPolicy.Overwrite, "foto (1).heic")]
+    [InlineData(ConflictPolicy.Rename, "foto (2).heic")]
+    public void NameOfSource_WithExistingCopy_FollowsConflictPolicy(ConflictPolicy policy, string? expectedName)
+    {
+        // Un JPEG chiamato .heic convertito in HEIC: la prima conversione ha già creato "foto (1).heic".
+        using var t = new TestFolder();
+        File.WriteAllText(t.PathOf("foto.heic"), "x");
+        File.WriteAllText(t.PathOf("foto (1).heic"), "x");
+        var item = Item(t.PathOf("foto.heic"), t.Root);
+
+        var plan = OutputPlanner.Plan(item, new ConversionOptions { TargetFormatId = "heic", ConflictPolicy = policy }, 0);
+
+        Assert.Equal(expectedName == null ? null : t.PathOf(expectedName), plan.OutputPath);
+        Assert.Equal(policy == ConflictPolicy.Overwrite, plan.WillOverwrite);
+        if (policy == ConflictPolicy.Skip)
+        {
+            Assert.Contains("foto (1).heic", plan.SkipReason!.ToString());
+        }
+    }
+
+    [Fact]
+    public void NameOfSource_ReservedCopy_IsRenamedInsideBatch()
+    {
+        using var t = new TestFolder();
+        File.WriteAllText(t.PathOf("foto.heic"), "x");
+        var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { t.PathOf("foto (1).heic") };
+        var item = Item(t.PathOf("foto.heic"), t.Root);
+
+        var plan = OutputPlanner.Plan(item, new ConversionOptions { TargetFormatId = "heic" }, 0, reserved);
+
+        Assert.Equal(t.PathOf("foto (2).heic"), plan.OutputPath);
+    }
+
     [Fact]
     public void CollisionsInsideBatch_AreRenamed()
     {
