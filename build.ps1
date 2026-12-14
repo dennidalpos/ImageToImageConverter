@@ -9,13 +9,20 @@
 .PARAMETER Configuration
     Configurazione di build (predefinita: Release).
 
+.PARAMETER Package
+    Dopo la pubblicazione crea dist\ImageToImageConverter-<versione>-win-x64.zip (exe, LICENSE,
+    CREDITS.md, README.md) con la versione letta da src\ImageToImageConverter\ImageToImageConverter.csproj
+    e stampa gli hash SHA-256. La release su GitHub resta un passaggio manuale.
+
 .EXAMPLE
     .\build.ps1
     .\build.ps1 -SkipTests
+    .\build.ps1 -Package
 #>
 param(
     [switch]$SkipTests,
-    [string]$Configuration = "Release"
+    [string]$Configuration = "Release",
+    [switch]$Package
 )
 
 $ErrorActionPreference = "Stop"
@@ -49,6 +56,28 @@ try {
     $exe = Join-Path $dist "ImageToImageConverter.exe"
     $sizeMb = [math]::Round((Get-Item $exe).Length / 1MB, 1)
     Write-Host "Completato: $exe ($sizeMb MB)" -ForegroundColor Green
+
+    if ($Package) {
+        $project = Join-Path $root "src/ImageToImageConverter/ImageToImageConverter.csproj"
+        $version = ([xml](Get-Content -Raw $project)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+        if (-not $version) { throw "Elemento <Version> non trovato in $project." }
+
+        Write-Host "==> Pacchetto $version" -ForegroundColor Cyan
+        $zip = Join-Path $dist "ImageToImageConverter-$version-win-x64.zip"
+        $files = @($exe) + (@("LICENSE", "CREDITS.md", "README.md") | ForEach-Object { Join-Path $root $_ })
+        foreach ($f in $files) {
+            if (-not (Test-Path $f)) { throw "File mancante per il pacchetto: $f" }
+        }
+        Compress-Archive -Path $files -DestinationPath $zip -CompressionLevel Optimal -Force
+
+        Write-Host "SHA-256:"
+        foreach ($f in @($exe, $zip)) {
+            $hash = (Get-FileHash $f -Algorithm SHA256).Hash.ToLowerInvariant()
+            Write-Host "  $hash  $(Split-Path -Leaf $f)"
+        }
+        $zipMb = [math]::Round((Get-Item $zip).Length / 1MB, 1)
+        Write-Host "Pacchetto: $zip ($zipMb MB)" -ForegroundColor Green
+    }
 }
 finally {
     Pop-Location

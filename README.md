@@ -93,6 +93,7 @@ Requirements: Windows 10/11 x64 and the [.NET 10 SDK](https://dotnet.microsoft.c
 ```powershell
 .\build.ps1              # runs the tests, then publishes dist\ImageToImageConverter.exe
 .\build.ps1 -SkipTests
+.\build.ps1 -Package     # also writes dist\ImageToImageConverter-<version>-win-x64.zip and prints SHA-256 hashes
 ```
 
 For development:
