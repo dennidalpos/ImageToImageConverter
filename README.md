@@ -13,6 +13,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/dennidalpos/ImageToImageConverter/releases/latest/download/ImageToImageConverter.exe"><strong>⬇ Download for Windows</strong></a>
+  ·
+  <a href="https://github.com/dennidalpos/ImageToImageConverter/releases/latest">Release notes</a>
+</p>
+
+<p align="center">
   <img src="docs/images/analysis.jpg" alt="ImageToImageConverter analysing a folder of mixed images before conversion" width="900" />
 </p>
 
@@ -61,7 +67,7 @@ When the app starts, it checks which output formats the bundled codecs can actua
 
 ## Getting started
 
-1. Build the app (see below) or download `ImageToImageConverter.exe` from [Releases](https://github.com/dennidalpos/ImageToImageConverter/releases) when it is available. It is a single self-contained file and doesn't need .NET to be installed.
+1. Download [`ImageToImageConverter.exe`](https://github.com/dennidalpos/ImageToImageConverter/releases/latest/download/ImageToImageConverter.exe) from the [latest release](https://github.com/dennidalpos/ImageToImageConverter/releases/latest), or build it yourself (see below). It is a single self-contained file and doesn't need .NET to be installed. The executable isn't code-signed, so SmartScreen may warn you the first time you run it: choose **More info → Run anyway**.
 2. Start it, then drag images or folders onto the window, or use **Aggiungi file…** / **Aggiungi cartella…**.
 3. Choose the output format and options in the right-hand panel, then click **Converti**.
 
