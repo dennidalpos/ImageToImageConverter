@@ -1,0 +1,182 @@
+using ImageMagick;
+using ImageToImageConverter.Core.Conversion;
+using ImageToImageConverter.Core.Inspection;
+
+namespace ImageToImageConverter.Core.Tests;
+
+public class ConversionEngineTests
+{
+    private static async Task<ConversionSummary> Convert(TestFolder t, ConversionOptions options, params string[] files)
+    {
+        var items = files.Select(f => ImageInspector.Inspect(f, t.Root)).ToList();
+        return await ConversionEngine.ConvertAsync(items, options);
+    }
+
+    [Theory]
+    [InlineData("jpeg", ".jpg", MagickFormat.Jpeg)]
+    [InlineData("png", ".png", MagickFormat.Png)]
+    [InlineData("webp", ".webp", MagickFormat.WebP)]
+    [InlineData("avif", ".avif", MagickFormat.Avif)]
+    [InlineData("jxl", ".jxl", MagickFormat.Jxl)]
+    [InlineData("tiff", ".tiff", MagickFormat.Tiff)]
+    [InlineData("bmp", ".bmp", MagickFormat.Bmp)]
+    [InlineData("gif", ".gif", MagickFormat.Gif)]
+    [InlineData("ico", ".ico", MagickFormat.Ico)]
+    public async Task ConvertsToEachWritableFormat(string formatId, string ext, MagickFormat expected)
+    {
+        using var t = new TestFolder();
+        string src = t.CreateImage("a.png", 80, 60);
+        var summary = await Convert(t, new ConversionOptions { TargetFormatId = formatId }, src);
+
+        Assert.Equal(1, summary.Converted);
+        string output = t.PathOf("a" + ext);
+        Assert.True(File.Exists(output));
+        using var result = new MagickImage(output);
+        Assert.Equal(expected, result.Format);
+        Assert.Equal(80u, result.Width);
+        Assert.Empty(Directory.GetFiles(t.Root, "*.tmp"));
+    }
+
+    [Fact]
+    public async Task Transparency_IsFlattenedOnWhite_ForJpeg()
+    {
+        using var t = new TestFolder();
+        string src = t.CreateImage("alpha.png", 40, 20, alpha: true);
+        await Convert(t, new ConversionOptions { TargetFormatId = "jpeg", Quality = 95 }, src);
+
+        using var result = new MagickImage(t.PathOf("alpha.jpg"));
+        Assert.False(result.HasAlpha);
+        var right = result.GetPixels().GetPixel(35, 10).ToColor()!;
+        Assert.True(right.R > 60000 && right.G > 60000 && right.B > 60000, "lato trasparente diventato bianco");
+    }
+
+    [Fact]
+    public async Task Resize_LongestSide_NeverUpscales()
+    {
+        using var t = new TestFolder();
+        string big = t.CreateImage("big.png", 400, 200);
+        string small = t.CreateImage("small.png", 50, 30);
+        var options = new ConversionOptions { TargetFormatId = "png", ResizeMode = ResizeMode.LongestSide, ResizeLongestSide = 100 };
+        await Convert(t, options, big, small);
+
+        using var b = new MagickImage(t.PathOf("big (1).png"));
+        using var s = new MagickImage(t.PathOf("small (1).png"));
+        Assert.Equal((100u, 50u), (b.Width, b.Height));
+        Assert.Equal((50u, 30u), (s.Width, s.Height));
+    }
+
+    [Theory]
+    [InlineData(ResizeMode.Percentage, 1000u, 500u, 250u, 125u)]
+    [InlineData(ResizeMode.FitBox, 1000u, 500u, 200u, 100u)]
+    [InlineData(ResizeMode.FitBox, 100u, 50u, 0u, 0u)]
+    public void ComputeResize_Modes(ResizeMode mode, uint w, uint h, uint ew, uint eh)
+    {
+        var o = new ConversionOptions { ResizeMode = mode, ResizePercentage = 25, ResizeBoxWidth = 200, ResizeBoxHeight = 150 };
+        var r = ConversionEngine.ComputeResize(w, h, o);
+        if (ew == 0)
+        {
+            Assert.Null(r);
+        }
+        else
+        {
+            Assert.Equal((ew, eh), r);
+        }
+    }
+
+    [Fact]
+    public async Task Metadata_RemoveGps_KeepsOtherExif_RemoveAll_StripsEverything()
+    {
+        using var t = new TestFolder();
+        string src = t.CreateImage("geo.jpg", format: MagickFormat.Jpeg, customize: img =>
+        {
+            var exif = new ExifProfile();
+            exif.SetValue(ExifTag.Model, "TestCam");
+            exif.SetValue(ExifTag.GPSLatitudeRef, "N");
+            exif.SetValue(ExifTag.GPSLatitude, [new Rational(45, 1), new Rational(0, 1), new Rational(0, 1)]);
+            img.SetProfile(exif);
+        });
+
+        await Convert(t, new ConversionOptions { TargetFormatId = "png", MetadataMode = MetadataMode.RemoveGps }, src);
+        using (var noGps = new MagickImage(t.PathOf("geo.png")))
+        {
+            var exif = noGps.GetExifProfile();
+            Assert.NotNull(exif);
+            Assert.Equal("TestCam", exif!.GetValue(ExifTag.Model)?.Value);
+            Assert.Null(exif.GetValue(ExifTag.GPSLatitude));
+        }
+
+        await Convert(t, new ConversionOptions { TargetFormatId = "webp", MetadataMode = MetadataMode.RemoveAll }, src);
+        using var stripped = new MagickImage(t.PathOf("geo.webp"));
+        Assert.Null(stripped.GetExifProfile());
+    }
+
+    [Fact]
+    public async Task ExistingOutput_IsSkipped_AndOriginalKept()
+    {
+        using var t = new TestFolder();
+        string src = t.CreateImage("a.png");
+        File.WriteAllText(t.PathOf("a.jpg"), "esistente");
+        var summary = await Convert(t, new ConversionOptions { TargetFormatId = "jpeg", ConflictPolicy = ConflictPolicy.Skip, OriginalsMode = OriginalsMode.DeletePermanently }, src);
+
+        Assert.Equal(1, summary.Skipped);
+        Assert.Equal("esistente", File.ReadAllText(t.PathOf("a.jpg")));
+        Assert.True(File.Exists(src));
+    }
+
+    [Fact]
+    public async Task DeleteOriginal_OnlyAfterSuccess()
+    {
+        using var t = new TestFolder();
+        string good = t.CreateImage("ok.png");
+        string bad = t.PathOf("ko.png");
+        File.WriteAllBytes(bad, [0x89, (byte)'P', (byte)'N', (byte)'G', 0, 0, 0, 0]);
+
+        var summary = await Convert(t, new ConversionOptions { TargetFormatId = "jpeg", OriginalsMode = OriginalsMode.DeletePermanently }, good, bad);
+
+        Assert.Equal(1, summary.Converted);
+        Assert.Equal(1, summary.Failed);
+        Assert.False(File.Exists(good));
+        Assert.True(File.Exists(t.PathOf("ok.jpg")));
+        Assert.True(File.Exists(bad));
+    }
+
+    [Fact]
+    public async Task MisnamedFile_IsConverted()
+    {
+        using var t = new TestFolder();
+        string src = t.CreateImage("finto.heic", 30, 20, MagickFormat.Jpeg);
+        var summary = await Convert(t, new ConversionOptions { TargetFormatId = "png" }, src);
+        Assert.Equal(1, summary.Converted);
+        using var r = new MagickImage(t.PathOf("finto.png"));
+        Assert.Equal(30u, r.Width);
+    }
+
+    [Fact]
+    public async Task OutputFolder_RecreatesStructure()
+    {
+        using var t = new TestFolder();
+        string src = t.CreateImage(Path.Combine("in", "2024", "x.png"));
+        var items = new[] { ImageInspector.Inspect(src, t.PathOf("in")) };
+        var options = new ConversionOptions { TargetFormatId = "jpeg", DestinationMode = DestinationMode.OutputFolder, OutputFolder = t.PathOf("out") };
+        var summary = await ConversionEngine.ConvertAsync(items, options);
+        Assert.Equal(1, summary.Converted);
+        Assert.True(File.Exists(t.PathOf("out", "2024", "x.jpg")));
+    }
+
+    [Fact]
+    public async Task AnimatedGif_KeepsFrames_ToWebP()
+    {
+        using var t = new TestFolder();
+        string src = t.PathOf("anim.gif");
+        using (var coll = new MagickImageCollection())
+        {
+            coll.Add(new MagickImage(MagickColors.Red, 20, 20) { AnimationDelay = 10 });
+            coll.Add(new MagickImage(MagickColors.Blue, 20, 20) { AnimationDelay = 10 });
+            coll.Write(src, MagickFormat.Gif);
+        }
+
+        await Convert(t, new ConversionOptions { TargetFormatId = "webp" }, src);
+        using var result = new MagickImageCollection(t.PathOf("anim.webp"));
+        Assert.Equal(2, result.Count);
+    }
+}

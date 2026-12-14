@@ -1,0 +1,112 @@
+<h1 align="center">ImageToImageConverter</h1>
+
+<p align="center">
+  <strong>Convert any image to any format, one file or thousands at a time.</strong><br />
+  HEIC, RAW, AVIF, WebP, JPEG XL, PNG, TIFF and more. Everything runs on your PC, and the codecs are built in.
+</p>
+
+<p align="center">
+  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4?logo=windows&logoColor=white" />
+  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white" />
+  <img alt="WPF Fluent" src="https://img.shields.io/badge/UI-WPF%20Fluent-6C3FC5" />
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green" />
+</p>
+
+<p align="center">
+  <img src="docs/images/analysis.jpg" alt="ImageToImageConverter analysing a folder of mixed images before conversion" width="900" />
+</p>
+
+---
+
+## Why
+
+iPhone photos come out as HEIC, cameras shoot RAW, the web wants WebP or AVIF, and older programs only open JPEG. ImageToImageConverter handles all of these in one window. Drop a folder in, check what was found, choose the output and convert.
+
+- **No extra installs.** HEIC, AVIF, WebP and RAW decoding ships inside the app, so you don't need extensions from the Microsoft Store.
+- **Safe by default.** Originals are never overwritten. A failed file never leaves a half-written output behind. Deleting the originals is opt-in, happens only after a successful conversion, and always asks first.
+- **Checks files first.** Every file is analysed before conversion. Corrupted files, empty files and files with the wrong extension (say, a `.heic` that is really a JPEG) are flagged up front instead of failing halfway through.
+
+## Features
+
+| | |
+|---|---|
+| **Single files or batches** | Add files or whole folders (subfolders optional) with the buttons, by drag and drop, or by passing paths on the command line. |
+| **Detects the real format** | Reads the file signature instead of trusting the extension. Shows resolution, capture date, camera model and whether the file has GPS data. *Deep check* fully decodes every file. |
+| **Clear status list** | Each file is marked *To convert*, *Wrong extension*, *Already converted*, *Same format* or *Unreadable*, with its planned output name and the conversion result. Includes search, filters and quick selection. |
+| **Live preview** | Shows a thumbnail of the selected file with its details. |
+| **Output options** | Adjustable quality, plus lossless mode for WebP, AVIF and JPEG XL. Transparency is flattened onto white when the target format has no alpha channel. Animated GIF and WebP stay animated. |
+| **Resize** | Limit the longest side, scale by a percentage, or fit inside a box. Images are never upscaled. |
+| **Metadata and color** | Keep all metadata, remove only the GPS location, or strip everything. EXIF orientation is applied automatically, and colors are converted to sRGB so Display P3 photos don't come out washed out. |
+| **Destination** | Save next to each original, or into a chosen folder that mirrors the source subfolders. |
+| **Naming patterns** | `{name}`, `{ext}`, `{fmt}`, `{taken}`, `{date}`, `{w}`, `{h}`, `{n}`, with a live example as you type. |
+| **Conflicts** | Skip, rename (`photo (1).jpg`) or overwrite. Two files in the same batch never collide. |
+| **Fast** | Converts several files in parallel, with progress, an estimated time remaining and a cancel button. |
+| **Reports** | Exports the analysis and conversion results to CSV. |
+
+<p align="center">
+  <img src="docs/images/converted.jpg" alt="Batch conversion finished, with a summary banner and per-file results" width="900" />
+</p>
+
+## Supported formats
+
+| Format | Read | Write |
+|---|:-:|:-:|
+| JPEG, PNG, WebP, AVIF, JPEG XL, TIFF, BMP, GIF, ICO, TGA, JPEG 2000, QOI | ✓ | ✓ |
+| HEIC / HEIF (iPhone photos) | ✓ | – |
+| PSD (flattened image) | ✓ | – |
+| SVG (rasterized) | ✓ | – |
+| Camera RAW: DNG, CR2, CR3, NEF, NRW, ARW, ORF, RW2, RAF, PEF, SRW and more | ✓ | – |
+
+When the app starts, it checks which output formats the bundled codecs can actually write and only lists those.
+
+## Getting started
+
+1. Build the app (see below) or download `ImageToImageConverter.exe` from [Releases](https://github.com/dennidalpos/ImageToImageConverter/releases) when it is available. It is a single self-contained file and doesn't need .NET to be installed.
+2. Start it, then drag images or folders onto the window, or use **Aggiungi file…** / **Aggiungi cartella…**.
+3. Choose the output format and options in the right-hand panel, then click **Converti**.
+
+The interface is in Italian. Settings are saved in `%AppData%\ImageToImageConverter\settings.json`. For safety, the option to delete originals always resets to *keep originals* when the app starts.
+
+**Keyboard shortcuts**
+
+| Key | Action |
+|---|---|
+| `Ctrl+O` | Add files |
+| `Ctrl+Shift+O` | Add folders |
+| `Ctrl+F` | Search |
+| `Space` | Check or uncheck the selected rows |
+| `Del` | Remove the selected rows from the list |
+| `Ctrl+Enter` | Convert |
+| `Esc` | Cancel |
+
+## Build from source
+
+Requirements: Windows 10/11 x64 and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
+```powershell
+.\build.ps1              # runs the tests, then publishes dist\ImageToImageConverter.exe
+.\build.ps1 -SkipTests
+```
+
+For development:
+
+```powershell
+dotnet run --project src/ImageToImageConverter
+dotnet test
+```
+
+## Project layout
+
+```
+src/ImageToImageConverter.Core/          engine: formats, scanning, inspection, output planning, conversion, reports
+src/ImageToImageConverter/               WPF desktop app (MVVM, Fluent theme)
+tests/ImageToImageConverter.Core.Tests/  xUnit tests, using images generated on the fly
+```
+
+## Support
+
+Found a bug? [Open an issue](https://github.com/dennidalpos/ImageToImageConverter/issues) with your Windows version, the steps you took, the source format and the error shown in the *Esito* column. Please don't attach private photos; strip metadata or use a sample image instead.
+
+## License
+
+[MIT](LICENSE). Third-party components and their licenses are listed in [CREDITS.md](CREDITS.md).

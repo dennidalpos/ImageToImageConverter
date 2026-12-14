@@ -1,0 +1,166 @@
+using ImageMagick;
+using ImageToImageConverter.Core.Formats;
+
+namespace ImageToImageConverter.Core.Inspection;
+
+public static class ImageInspector
+{
+    /// <summary>
+    /// Analizza un file: firma reale, dimensioni, data di scatto EXIF.
+    /// Con <paramref name="deepCheck"/> decodifica anche tutti i pixel (più lento, controllo d'integrità completo).
+    /// </summary>
+    public static ImageItem Inspect(string fullPath, string rootFolder, bool deepCheck = false, CancellationToken cancellationToken = default)
+    {
+        var item = new ImageItem { FullPath = fullPath, RootFolder = rootFolder };
+        var extFormat = FormatRegistry.GetByPath(fullPath);
+        item.ExtensionFormatId = extFormat?.Id;
+
+        FileInfo fi;
+        try
+        {
+            fi = new FileInfo(fullPath);
+            item.SizeBytes = fi.Exists ? fi.Length : 0;
+            item.LastWriteTime = fi.Exists ? fi.LastWriteTime : DateTime.MinValue;
+        }
+        catch (Exception ex)
+        {
+            return Fail(item, "File non accessibile: " + ex.Message);
+        }
+
+        if (!fi.Exists)
+        {
+            return Fail(item, "Il file non esiste più.");
+        }
+        if (item.SizeBytes == 0)
+        {
+            item.DetectedFormat = "File vuoto";
+            return Fail(item, "Il file è vuoto (0 byte).");
+        }
+
+        MagicDetector.Detection detection;
+        try
+        {
+            detection = MagicDetector.Detect(fullPath);
+        }
+        catch (Exception ex)
+        {
+            return Fail(item, "Impossibile leggere il file: " + ex.Message);
+        }
+
+        item.DetectedFormatId = detection.FormatId ?? extFormat?.Id;
+        item.DetectedFormat = detection.FormatId != null ? detection.Description : extFormat?.DisplayName ?? detection.Description;
+        bool mismatch = MagicDetector.IsMismatch(extFormat?.Id, detection.FormatId);
+        if (extFormat?.Id == "raw")
+        {
+            item.DetectedFormatId = "raw";
+            item.DetectedFormat = "RAW " + Path.GetExtension(fullPath).TrimStart('.').ToUpperInvariant();
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        try
+        {
+            var settings = ImageLoader.CreateReadSettings(fullPath, item.DetectedFormatId, mismatch);
+            using var image = new MagickImage();
+            image.Ping(fullPath, settings);
+
+            uint w = image.Width;
+            uint h = image.Height;
+            var orientation = image.Orientation;
+            if (orientation is Orientation.LeftTop or Orientation.RightTop or Orientation.RightBottom or Orientation.LeftBottom)
+            {
+                (w, h) = (h, w);
+            }
+            item.Width = w;
+            item.Height = h;
+            item.HasAlpha = image.HasAlpha;
+            ReadExif(image, item);
+
+            if (w == 0 || h == 0)
+            {
+                return Fail(item, "Dimensioni dell'immagine non valide.");
+            }
+
+            if (deepCheck)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                using var full = new MagickImage(fullPath, settings);
+                if (full.Width == 0 || full.Height == 0)
+                {
+                    return Fail(item, "Dati immagine vuoti dopo la decodifica.");
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            return Fail(item, "Non decodificabile (" + item.DetectedFormat + "): " + Simplify(ex));
+        }
+
+        if (mismatch)
+        {
+            var real = FormatRegistry.GetById(detection.FormatId);
+            item.Result = InspectionResult.ExtensionMismatch;
+            item.Details = $"L'estensione {Path.GetExtension(fullPath)} non corrisponde al contenuto reale ({real?.DisplayName ?? detection.Description}). Il file è comunque convertibile.";
+        }
+        else
+        {
+            item.Result = InspectionResult.Ok;
+            item.Details = deepCheck ? "Integrità verificata (decodifica completa)." : "Leggibile.";
+        }
+        return item;
+    }
+
+    private static void ReadExif(IMagickImage image, ImageItem item)
+    {
+        try
+        {
+            var exif = image.GetExifProfile();
+            if (exif == null)
+            {
+                return;
+            }
+            string? taken = exif.GetValue(ExifTag.DateTimeOriginal)?.Value ?? exif.GetValue(ExifTag.DateTime)?.Value;
+            if (!string.IsNullOrWhiteSpace(taken) &&
+                DateTime.TryParseExact(taken.Trim().TrimEnd('\0'), "yyyy:MM:dd HH:mm:ss",
+                    System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var dt))
+            {
+                item.DateTaken = dt;
+            }
+            string? make = exif.GetValue(ExifTag.Make)?.Value?.Trim('\0', ' ');
+            string? model = exif.GetValue(ExifTag.Model)?.Value?.Trim('\0', ' ');
+            if (!string.IsNullOrEmpty(model))
+            {
+                item.CameraModel = !string.IsNullOrEmpty(make) && !model.StartsWith(make, StringComparison.OrdinalIgnoreCase)
+                    ? make + " " + model
+                    : model;
+            }
+            item.HasGps = exif.GetValue(ExifTag.GPSLatitude) != null || exif.GetValue(ExifTag.GPSLongitude) != null;
+        }
+        catch
+        {
+            // Metadati assenti o non leggibili: non bloccano l'analisi.
+        }
+    }
+
+    private static ImageItem Fail(ImageItem item, string details)
+    {
+        item.Result = InspectionResult.Unreadable;
+        item.Details = details;
+        return item;
+    }
+
+    internal static string Simplify(Exception ex)
+    {
+        string msg = ex.Message;
+        int idx = msg.IndexOf(" @ ", StringComparison.Ordinal);
+        if (idx > 0)
+        {
+            msg = msg[..idx];
+        }
+        return msg.Trim();
+    }
+}
