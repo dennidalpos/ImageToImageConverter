@@ -1,4 +1,5 @@
 using ImageToImageConverter.Core.Formats;
+using ImageToImageConverter.Core.IO;
 
 namespace ImageToImageConverter.Core.Scanning;
 
@@ -10,6 +11,8 @@ public static class FileScanner
     /// <summary>
     /// Raccoglie i file immagine leggibili a partire da file e/o cartelle.
     /// Le cartelle non accessibili vengono saltate senza interrompere la scansione.
+    /// I temporanei abbandonati dall'app (più vecchi di <see cref="SafeFile.StaleTempAge"/>) trovati
+    /// nelle cartelle scansionate vengono eliminati.
     /// </summary>
     public static List<SourceFile> Scan(IEnumerable<string> paths, bool includeSubfolders, CancellationToken cancellationToken = default)
     {
@@ -67,13 +70,23 @@ public static class FileScanner
             }
 
             var batch = new List<SourceFile>();
+            var staleTemps = new List<string>();
             foreach (string file in files)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (IsCandidate(file) && seen.Add(file))
+                if (SafeFile.IsOwnTempFile(file))
+                {
+                    staleTemps.Add(file);
+                }
+                else if (IsCandidate(file) && seen.Add(file))
                 {
                     batch.Add(new SourceFile(file, path));
                 }
+            }
+            var now = DateTime.UtcNow;
+            foreach (string temp in staleTemps)
+            {
+                SafeFile.TryDeleteStaleTemp(temp, now);
             }
             batch.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.FullPath, b.FullPath));
             results.AddRange(batch);

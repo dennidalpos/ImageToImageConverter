@@ -1,10 +1,45 @@
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using ImageToImageConverter.Core.Localization;
 
 namespace ImageToImageConverter.Core.IO;
 
 public static class SafeFile
 {
+    /// <summary>Età oltre la quale un temporaneo dell'app è considerato abbandonato (crash o chiusura forzata).</summary>
+    public static readonly TimeSpan StaleTempAge = TimeSpan.FromDays(1);
+
+    // Stesso schema di GetTempPath: ".<nome>.<8 cifre esadecimali>.tmp".
+    private static readonly Regex OwnTempName = new(@"^\..+\.[0-9a-f]{8}\.tmp$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    /// <summary>True se il nome del file corrisponde ai temporanei creati da <see cref="GetTempPath"/>.</summary>
+    public static bool IsOwnTempFile(string path) => OwnTempName.IsMatch(Path.GetFileName(path));
+
+    /// <summary>
+    /// Elimina un temporaneo dell'app rimasto da una sessione interrotta, solo se più vecchio di
+    /// <see cref="StaleTempAge"/>: quelli recenti potrebbero appartenere a una conversione in corso.
+    /// </summary>
+    public static bool TryDeleteStaleTemp(string path, DateTime utcNow)
+    {
+        try
+        {
+            if (!IsOwnTempFile(path) || !File.Exists(path))
+            {
+                return false;
+            }
+            if (utcNow - File.GetLastWriteTimeUtc(path) < StaleTempAge)
+            {
+                return false;
+            }
+            File.Delete(path);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     /// <summary>Percorso temporaneo nascosto nella stessa cartella del file di destinazione.</summary>
     public static string GetTempPath(string outputPath)
     {

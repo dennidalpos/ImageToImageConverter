@@ -51,18 +51,28 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool _closingAfterCancel;
+    private bool _closeConfirmed;
+
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (_viewModel.IsBusy)
+        if (_viewModel.IsBusy && !_closeConfirmed)
         {
+            e.Cancel = true;
+            if (_closingAfterCancel)
+            {
+                return;
+            }
             var answer = MessageBox.Show(this, Loc.Get("Confirm_CloseBusy"), "ImageToImageConverter",
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
             if (answer != MessageBoxResult.Yes)
             {
-                e.Cancel = true;
                 return;
             }
+            _closingAfterCancel = true;
             _viewModel.CancelWork();
+            _ = CloseWhenIdleAsync();
+            return;
         }
 
         var s = _viewModel.Settings;
@@ -74,6 +84,18 @@ public partial class MainWindow : Window
         }
         _viewModel.SaveSettings();
         base.OnClosing(e);
+    }
+
+    /// <summary>
+    /// Waits for the cancelled work to stop before closing: files being written finish or are
+    /// removed instead of leaving hidden temp files behind when the process exits.
+    /// </summary>
+    private async Task CloseWhenIdleAsync()
+    {
+        IsEnabled = false;
+        await _viewModel.WaitForIdleAsync(TimeSpan.FromSeconds(30));
+        _closeConfirmed = true;
+        Close();
     }
 
     private void OnDragOver(object sender, DragEventArgs e)

@@ -1131,4 +1131,17 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public void CancelWork() => _workCts?.Cancel();
+
+    /// <summary>
+    /// Completes when no operation is running, or after <paramref name="timeout"/>.
+    /// Lets the window wait for cancelled writes to clean up their temp files before the process exits.
+    /// </summary>
+    public async Task WaitForIdleAsync(TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (IsBusy && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(50);
+        }
+    }
 }
