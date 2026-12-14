@@ -102,6 +102,7 @@ For development:
 dotnet run --project src/ImageToImageConverter
 dotnet test
 .\tools\screenshots.ps1   # retakes docs/images/*.jpg from dist\ImageToImageConverter.exe (your settings are restored)
+.\tools\close-check.ps1   # closes the exe mid-conversion and fails if any temp file is left (exit code 1)
 ```
 
 ## Project layout
@@ -110,7 +111,7 @@ dotnet test
 src/ImageToImageConverter.Core/          engine: formats, scanning, inspection, output planning, conversion, reports
 src/ImageToImageConverter/               WPF desktop app (MVVM, Fluent theme)
 tests/ImageToImageConverter.Core.Tests/  xUnit tests, using images generated on the fly
-tools/                                   README screenshot script and its sample image generator
+tools/                                   README screenshot and close-check scripts, sample image generator
 ```
 
 ## Support
