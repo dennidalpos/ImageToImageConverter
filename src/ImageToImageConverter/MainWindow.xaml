@@ -54,6 +54,17 @@
             </Style.Triggers>
         </Style>
 
+        <!-- Testo di cella che non entra: puntini e testo completo nel tooltip. -->
+        <Style x:Key="TrimmedCell" TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="ToolTip" Value="{x:Null}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="OutcomeText" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -250,7 +261,7 @@
                         </ContextMenu>
                     </DataGrid.ContextMenu>
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Width="44" CanUserResize="False" SortMemberPath="IsChecked">
+                        <DataGridTemplateColumn Width="44" MinWidth="44" CanUserResize="False" SortMemberPath="IsChecked">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}"
@@ -259,12 +270,15 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="{l:Tr Col_Name}" Binding="{Binding FileName}" Width="1.6*" MinWidth="140" IsReadOnly="True" />
-                        <DataGridTextColumn Header="{l:Tr Col_Folder}" Binding="{Binding RelativeFolder}" Width="*" MinWidth="70" IsReadOnly="True" />
-                        <DataGridTextColumn Header="{l:Tr Col_Format}" Binding="{Binding Format}" Width="95" IsReadOnly="True" />
-                        <DataGridTextColumn Header="{l:Tr Col_Resolution}" Binding="{Binding Resolution}" Width="105" IsReadOnly="True" />
-                        <DataGridTextColumn Header="{l:Tr Col_Size}" Binding="{Binding SizeText}" SortMemberPath="SizeBytes" Width="90" IsReadOnly="True" />
-                        <DataGridTemplateColumn Header="{l:Tr Col_State}" Width="140" SortMemberPath="State">
+                        <DataGridTextColumn Header="{l:Tr Col_Name}" Binding="{Binding FileName}" Width="1.6*" MinWidth="120" IsReadOnly="True"
+                                            ElementStyle="{StaticResource TrimmedCell}" />
+                        <DataGridTextColumn Header="{l:Tr Col_Folder}" Binding="{Binding RelativeFolder}" Width="*" MinWidth="100" IsReadOnly="True"
+                                            ElementStyle="{StaticResource TrimmedCell}" />
+                        <DataGridTextColumn Header="{l:Tr Col_Format}" Binding="{Binding Format}" Width="90" MinWidth="90" IsReadOnly="True"
+                                            ElementStyle="{StaticResource TrimmedCell}" />
+                        <DataGridTextColumn Header="{l:Tr Col_Resolution}" Binding="{Binding Resolution}" Width="110" MinWidth="110" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{l:Tr Col_Size}" Binding="{Binding SizeText}" SortMemberPath="SizeBytes" Width="100" MinWidth="100" IsReadOnly="True" />
+                        <DataGridTemplateColumn Header="{l:Tr Col_State}" Width="125" MinWidth="125" SortMemberPath="State">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource StateChip}" ToolTip="{Binding StateTooltip}">
@@ -273,7 +287,8 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="{l:Tr Col_Output}" Binding="{Binding PlannedOutput}" Width="1.3*" MinWidth="110" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{l:Tr Col_Output}" Binding="{Binding PlannedOutput}" Width="1.3*" MinWidth="120" IsReadOnly="True"
+                                            ElementStyle="{StaticResource TrimmedCell}" />
                         <DataGridTemplateColumn Header="{l:Tr Col_Outcome}" Width="1.3*" MinWidth="90" SortMemberPath="Outcome">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
