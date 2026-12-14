@@ -100,6 +100,7 @@ For development:
 ```powershell
 dotnet run --project src/ImageToImageConverter
 dotnet test
+.\tools\screenshots.ps1   # retakes docs/images/*.jpg from dist\ImageToImageConverter.exe (your settings are restored)
 ```
 
 ## Project layout
@@ -108,6 +109,7 @@ dotnet test
 src/ImageToImageConverter.Core/          engine: formats, scanning, inspection, output planning, conversion, reports
 src/ImageToImageConverter/               WPF desktop app (MVVM, Fluent theme)
 tests/ImageToImageConverter.Core.Tests/  xUnit tests, using images generated on the fly
+tools/                                   README screenshot script and its sample image generator
 ```
 
 ## Support
