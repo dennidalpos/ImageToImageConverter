@@ -59,12 +59,14 @@ iPhone photos come out as HEIC, cameras shoot RAW, the web wants WebP or AVIF, a
 | Format | Read | Write |
 |---|:-:|:-:|
 | JPEG, PNG, WebP, AVIF, JPEG XL, TIFF, BMP, GIF, ICO, TGA, JPEG 2000, QOI | ✓ | ✓ |
-| HEIC / HEIF (iPhone photos) | ✓ | – |
+| HEIC / HEIF (iPhone photos) | ✓ | ✓ * |
 | PSD (flattened image) | ✓ | – |
 | SVG (rasterized) | ✓ | – |
 | Camera RAW: DNG, CR2, CR3, NEF, NRW, ARW, ORF, RW2, RAF, PEF, SRW and more | ✓ | – |
 
 When the app starts, it checks which output formats the bundled codecs can actually write and only lists those.
+
+\* HEIC output uses the HEIF encoder built into Windows, which needs the [HEVC Video Extensions](https://apps.microsoft.com/detail/9nmzlz57r3t7) from the Microsoft Store (some PCs include them). Without them, HEIC is not offered as an output format. HEIC files are written without transparency (transparent areas become white), always in sRGB, and keep the camera, date, exposure and GPS details from the original EXIF data, according to the metadata option.
 
 ## Getting started
 

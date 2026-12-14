@@ -1,4 +1,5 @@
 using ImageMagick;
+using ImageToImageConverter.Core.IO;
 using ImageToImageConverter.Core.Localization;
 
 namespace ImageToImageConverter.Core.Formats;
@@ -99,8 +100,9 @@ public static class FormatRegistry
             new("jxl", "JPEG XL", MagickFormat.Jxl, [".jxl"],
                 supportsQuality: true, supportsLossless: true, supportsAlpha: true, defaultQuality: 90,
                 note: T("Format_Jxl_Note")),
+            // Scritto solo dal codificatore HEIF di Windows (vedi sotto), che non gestisce la trasparenza.
             new("heic", "HEIC / HEIF", MagickFormat.Heic, [".heic", ".heif", ".hif"],
-                supportsQuality: true, supportsAlpha: true, defaultQuality: 85, note: T("Format_Heic_Note")),
+                supportsQuality: true, defaultQuality: 85, note: T("Format_Heic_Note")),
             new("tiff", "TIFF", MagickFormat.Tiff, [".tiff", ".tif"],
                 supportsAlpha: true, note: T("Format_Tiff_Note")),
             new("bmp", "BMP", MagickFormat.Bmp, [".bmp", ".dib"], note: T("Format_Bmp_Note")),
@@ -139,6 +141,13 @@ public static class FormatRegistry
                 f.CanRead = info.SupportsReading;
                 f.CanWrite = info.SupportsWriting && !f.ReadOnly;
             }
+        }
+
+        // Magick.NET legge HEIC ma non lo scrive: se Windows ha il codificatore HEIF (estensione HEVC), si usa quello.
+        var heic = list.First(f => f.Id == "heic");
+        if (heic.CanRead && !heic.CanWrite && WicHeifEncoder.IsAvailable)
+        {
+            heic.EnableWindowsEncoder(T("Format_Heic_WindowsNote"));
         }
 
         return list;

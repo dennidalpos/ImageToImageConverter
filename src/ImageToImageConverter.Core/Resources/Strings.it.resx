@@ -35,6 +35,9 @@
   <data name="Format_Heic_Note" xml:space="preserve">
     <value>Foto iPhone e fotocamere moderne.</value>
   </data>
+  <data name="Format_Heic_WindowsNote" xml:space="preserve">
+    <value>Foto iPhone e fotocamere moderne. Scritto dal codificatore HEIF di Windows, senza trasparenza.</value>
+  </data>
   <data name="Format_Tiff_Note" xml:space="preserve">
     <value>Senza perdita, per archiviazione e stampa.</value>
   </data>

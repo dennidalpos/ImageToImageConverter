@@ -253,6 +253,16 @@ public static class ConversionEngine
         using var image = PickMainFrame(frames, item).Clone();
         Process(image, options, format);
         cancellationToken.ThrowIfCancellationRequested();
+
+        if (format.UsesWindowsEncoder)
+        {
+            // Il codificatore di Windows non incorpora profili colore: i pixel vanno sempre in sRGB.
+            ToSrgb(image);
+            int quality = Math.Clamp(options.Quality, 1, 100);
+            WicHeifEncoder.Encode(image, output, quality, options.MetadataMode == MetadataMode.RemoveAll ? null : image.GetExifProfile());
+            return;
+        }
+
         image.Format = format.MagickFormat;
         var imageDefines = CreateDefines(options, format);
         if (imageDefines != null)
@@ -281,21 +291,7 @@ public static class ConversionEngine
 
         if (options.ConvertToSrgb)
         {
-            try
-            {
-                if (image.ColorSpace == ColorSpace.CMYK)
-                {
-                    image.TransformColorSpace(image.GetColorProfile() ?? ColorProfiles.USWebCoatedSWOP, ColorProfiles.SRGB);
-                }
-                else if (image.GetColorProfile() is { } profile && !IsSrgb(profile))
-                {
-                    image.TransformColorSpace(ColorProfiles.SRGB);
-                }
-            }
-            catch
-            {
-                // Profilo non valido: si prosegue con i colori originali.
-            }
+            ToSrgb(image);
         }
 
         Resize(image, options);
@@ -318,6 +314,25 @@ public static class ConversionEngine
         {
             int q = options.Lossless && format.SupportsLossless ? 100 : Math.Clamp(options.Quality, 1, 100);
             image.Quality = (uint)q;
+        }
+    }
+
+    private static void ToSrgb(IMagickImage<ushort> image)
+    {
+        try
+        {
+            if (image.ColorSpace == ColorSpace.CMYK)
+            {
+                image.TransformColorSpace(image.GetColorProfile() ?? ColorProfiles.USWebCoatedSWOP, ColorProfiles.SRGB);
+            }
+            else if (image.GetColorProfile() is { } profile && !IsSrgb(profile))
+            {
+                image.TransformColorSpace(ColorProfiles.SRGB);
+            }
+        }
+        catch
+        {
+            // Profilo non valido: si prosegue con i colori originali.
         }
     }
 

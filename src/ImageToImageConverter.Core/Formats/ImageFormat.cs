@@ -39,7 +39,7 @@ public sealed class ImageFormat : INotifyPropertyChanged
     public string Id { get; }
 
     private readonly LocalizedText _displayName;
-    private readonly LocalizedText? _note;
+    private LocalizedText? _note;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -77,7 +77,18 @@ public sealed class ImageFormat : INotifyPropertyChanged
     /// <summary>Il codec incluso è in grado di scrivere il formato.</summary>
     public bool CanWrite { get; internal set; }
 
+    /// <summary>L'uscita usa un codificatore di Windows (WIC) invece di Magick.NET.</summary>
+    public bool UsesWindowsEncoder { get; private set; }
+
     public string Label => DisplayName + " (" + PrimaryExtension + ")";
+
+    /// <summary>Abilita la scrittura tramite un codificatore di Windows, con la nota che lo spiega.</summary>
+    internal void EnableWindowsEncoder(LocalizedText note)
+    {
+        CanWrite = true;
+        UsesWindowsEncoder = true;
+        _note = note;
+    }
 
     public override string ToString() => Label;
 
