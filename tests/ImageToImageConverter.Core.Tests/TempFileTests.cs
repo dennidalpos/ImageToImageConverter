@@ -106,6 +106,39 @@ public class TempFileTests
     }
 
     [Fact]
+    public async Task Convert_ToOutputFolder_DeletesOnlyStaleOwnTempsThere()
+    {
+        using var t = new TestFolder();
+        string source = t.CreateImage(Path.Combine("in", "a.png"));
+        var item = ImageInspector.Inspect(source, t.PathOf("in"));
+        string outDir = t.PathOf("out");
+        Directory.CreateDirectory(outDir);
+        string stale = Path.Combine(outDir, ".old.jpg.0a1b2c3d.tmp");
+        string recent = Path.Combine(outDir, ".new.jpg.11223344.tmp");
+        string foreignOld = Path.Combine(outDir, "other.tmp");
+        foreach (string f in new[] { stale, recent, foreignOld })
+        {
+            File.WriteAllText(f, "x");
+        }
+        var old = DateTime.UtcNow - SafeFile.StaleTempAge - TimeSpan.FromHours(1);
+        File.SetLastWriteTimeUtc(stale, old);
+        File.SetLastWriteTimeUtc(foreignOld, old);
+
+        var options = new ConversionOptions
+        {
+            TargetFormatId = "jpeg",
+            DestinationMode = DestinationMode.OutputFolder,
+            OutputFolder = outDir,
+        };
+        var summary = await ConversionEngine.ConvertAsync([item], options);
+
+        Assert.Equal(1, summary.Converted);
+        Assert.False(File.Exists(stale));
+        Assert.True(File.Exists(recent));
+        Assert.True(File.Exists(foreignOld));
+    }
+
+    [Fact]
     public void Scan_WithoutSubfolders_LeavesTempsInSubfolders()
     {
         using var t = new TestFolder();

@@ -80,6 +80,19 @@ public static class ConversionEngine
             plans.Add((items[i], OutputPlanner.Plan(items[i], options, i, reserved, now)));
         }
 
+        // Le cartelle di destinazione (es. la cartella di output) non vengono analizzate dallo scanner:
+        // qui si eliminano i temporanei lasciati da un crash o da una chiusura forzata precedente.
+        var utcNow = DateTime.UtcNow;
+        var outputDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (_, plan) in plans)
+        {
+            string? dir = string.IsNullOrEmpty(plan.OutputPath) ? null : Path.GetDirectoryName(plan.OutputPath);
+            if (!string.IsNullOrEmpty(dir) && outputDirs.Add(dir))
+            {
+                SafeFile.DeleteStaleTemps(dir, utcNow);
+            }
+        }
+
         var outcomes = new ConcurrentDictionary<int, ConversionOutcome>();
         int completed = 0;
         bool cancelled = false;

@@ -40,6 +40,34 @@ public static class SafeFile
         }
     }
 
+    /// <summary>
+    /// Elimina i temporanei abbandonati dall'app in una cartella (non nelle sottocartelle).
+    /// Restituisce quanti ne ha eliminati; una cartella mancante o illeggibile non è un errore.
+    /// </summary>
+    public static int DeleteStaleTemps(string directory, DateTime utcNow)
+    {
+        int deleted = 0;
+        try
+        {
+            if (!Directory.Exists(directory))
+            {
+                return 0;
+            }
+            foreach (string file in Directory.EnumerateFiles(directory, ".*.tmp"))
+            {
+                if (TryDeleteStaleTemp(file, utcNow))
+                {
+                    deleted++;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            // Best effort.
+        }
+        return deleted;
+    }
+
     /// <summary>Percorso temporaneo nascosto nella stessa cartella del file di destinazione.</summary>
     public static string GetTempPath(string outputPath)
     {
