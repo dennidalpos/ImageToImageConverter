@@ -13,8 +13,10 @@
     <SelfContained>false</SelfContained>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Product>ImageToImageConverter</Product>
-    <Description>Convertitore di immagini da qualsiasi formato a qualsiasi formato, a lotti o su singoli file.</Description>
-    <Version>2.0.0</Version>
+    <Description>Convert any image to any format, one file or thousands at a time.</Description>
+    <Version>2.1.0</Version>
+    <!-- Lingue dell'interfaccia: inglese (neutra) e italiano. Esclude le risorse satellite di altre lingue. -->
+    <SatelliteResourceLanguages>en;it</SatelliteResourceLanguages>
     <!-- ThemeMode (tema Fluent di sistema) è ancora marcato come sperimentale in WPF. -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
   </PropertyGroup>

@@ -1,0 +1,179 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>  <data name="Filter_AllSupported" xml:space="preserve">
+    <value>All supported images</value>
+  </data>
+  <data name="Filter_AllFiles" xml:space="preserve">
+    <value>All files</value>
+  </data>
+  <data name="Format_Jpeg_Note" xml:space="preserve">
+    <value>Works everywhere, no transparency.</value>
+  </data>
+  <data name="Format_Png_Note" xml:space="preserve">
+    <value>Lossless, with transparency.</value>
+  </data>
+  <data name="Format_Webp_Note" xml:space="preserve">
+    <value>Small files, great for the web. Supports animation.</value>
+  </data>
+  <data name="Format_Avif_Note" xml:space="preserve">
+    <value>Very efficient compression (slow to encode).</value>
+  </data>
+  <data name="Format_Jxl_Note" xml:space="preserve">
+    <value>Modern next-generation format.</value>
+  </data>
+  <data name="Format_Heic_Note" xml:space="preserve">
+    <value>iPhone and modern camera photos.</value>
+  </data>
+  <data name="Format_Tiff_Note" xml:space="preserve">
+    <value>Lossless, for archiving and print.</value>
+  </data>
+  <data name="Format_Bmp_Note" xml:space="preserve">
+    <value>Uncompressed Windows bitmap.</value>
+  </data>
+  <data name="Format_Gif_Note" xml:space="preserve">
+    <value>256 colors, supports animation.</value>
+  </data>
+  <data name="Format_Ico_Name" xml:space="preserve">
+    <value>Windows icon</value>
+  </data>
+  <data name="Format_Ico_Note" xml:space="preserve">
+    <value>Automatically scaled down to 256 px at most.</value>
+  </data>
+  <data name="Format_Svg_Name" xml:space="preserve">
+    <value>SVG (rasterized)</value>
+  </data>
+  <data name="Format_Raw_Name" xml:space="preserve">
+    <value>Camera RAW</value>
+  </data>
+  <data name="Detect_Icon" xml:space="preserve">
+    <value>Icon</value>
+  </data>
+  <data name="Detect_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="Inspect_NotAccessible" xml:space="preserve">
+    <value>File not accessible: {0}</value>
+  </data>
+  <data name="Inspect_Missing" xml:space="preserve">
+    <value>The file no longer exists.</value>
+  </data>
+  <data name="Inspect_EmptyFormat" xml:space="preserve">
+    <value>Empty file</value>
+  </data>
+  <data name="Inspect_Empty" xml:space="preserve">
+    <value>The file is empty (0 bytes).</value>
+  </data>
+  <data name="Inspect_CannotRead" xml:space="preserve">
+    <value>Cannot read the file: {0}</value>
+  </data>
+  <data name="Inspect_InvalidSize" xml:space="preserve">
+    <value>Invalid image dimensions.</value>
+  </data>
+  <data name="Inspect_EmptyAfterDecode" xml:space="preserve">
+    <value>Image data is empty after decoding.</value>
+  </data>
+  <data name="Inspect_CannotDecode" xml:space="preserve">
+    <value>Cannot be decoded ({0}): {1}</value>
+  </data>
+  <data name="Inspect_Mismatch" xml:space="preserve">
+    <value>The {0} extension does not match the actual content ({1}). The file can still be converted.</value>
+  </data>
+  <data name="Inspect_DeepOk" xml:space="preserve">
+    <value>Integrity verified (fully decoded).</value>
+  </data>
+  <data name="Inspect_Ok" xml:space="preserve">
+    <value>Readable.</value>
+  </data>
+  <data name="Token_Name" xml:space="preserve">
+    <value>original name</value>
+  </data>
+  <data name="Token_Ext" xml:space="preserve">
+    <value>original extension</value>
+  </data>
+  <data name="Token_Fmt" xml:space="preserve">
+    <value>target format</value>
+  </data>
+  <data name="Token_Taken" xml:space="preserve">
+    <value>capture date (yyyyMMdd_HHmmss)</value>
+  </data>
+  <data name="Token_Date" xml:space="preserve">
+    <value>today&apos;s date (yyyyMMdd)</value>
+  </data>
+  <data name="Token_Width" xml:space="preserve">
+    <value>original width</value>
+  </data>
+  <data name="Token_Height" xml:space="preserve">
+    <value>original height</value>
+  </data>
+  <data name="Token_Counter" xml:space="preserve">
+    <value>counter 0001, 0002…</value>
+  </data>
+  <data name="Plan_UnknownFormat" xml:space="preserve">
+    <value>Unknown target format: {0}</value>
+  </data>
+  <data name="Plan_NoDate" xml:space="preserve">
+    <value>no-date</value>
+  </data>
+  <data name="Plan_AlreadyExists" xml:space="preserve">
+    <value>{0} already exists</value>
+  </data>
+  <data name="Convert_FormatUnavailable" xml:space="preserve">
+    <value>The selected target format is not available.</value>
+  </data>
+  <data name="Convert_ChooseFolder" xml:space="preserve">
+    <value>Choose a destination folder.</value>
+  </data>
+  <data name="Convert_Cancelled" xml:space="preserve">
+    <value>Cancelled.</value>
+  </data>
+  <data name="Convert_Unreadable" xml:space="preserve">
+    <value>Unreadable file: {0}</value>
+  </data>
+  <data name="Convert_Skipped" xml:space="preserve">
+    <value>Skipped.</value>
+  </data>
+  <data name="Convert_Overwritten" xml:space="preserve">
+    <value>Overwrote {0}</value>
+  </data>
+  <data name="Convert_Created" xml:space="preserve">
+    <value>Created {0}</value>
+  </data>
+  <data name="Convert_WithOriginalRecycled" xml:space="preserve">
+    <value>{0} · original moved to the Recycle Bin</value>
+  </data>
+  <data name="Convert_WithOriginalDeleted" xml:space="preserve">
+    <value>{0} · original deleted</value>
+  </data>
+  <data name="Convert_WithOriginalNotRemoved" xml:space="preserve">
+    <value>{0} · original NOT removed: {1}</value>
+  </data>
+  <data name="Convert_NoImage" xml:space="preserve">
+    <value>The file contains no image.</value>
+  </data>
+  <data name="Safe_EmptyOutput" xml:space="preserve">
+    <value>The output file is empty.</value>
+  </data>
+  <data name="Safe_RecycleFailed" xml:space="preserve">
+    <value>Could not move to the Recycle Bin (code {0}).</value>
+  </data>
+  <data name="Safe_RecycleAborted" xml:space="preserve">
+    <value>Move to the Recycle Bin was cancelled.</value>
+  </data>
+  <data name="Safe_StillPresent" xml:space="preserve">
+    <value>The file is still there after moving it to the Recycle Bin.</value>
+  </data>
+  <data name="Csv_Header" xml:space="preserve">
+    <value>Path|FileName|RelativeFolder|SizeBytes|Width|Height|ActualFormat|Analysis|DateTaken|Details|Outcome|OutputFile|OutputBytes|Message</value>
+  </data>
+</root>

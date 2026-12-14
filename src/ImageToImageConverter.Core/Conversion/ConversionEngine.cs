@@ -4,6 +4,7 @@ using ImageMagick.Formats;
 using ImageToImageConverter.Core.Formats;
 using ImageToImageConverter.Core.Inspection;
 using ImageToImageConverter.Core.IO;
+using ImageToImageConverter.Core.Localization;
 using ImageToImageConverter.Core.Planning;
 
 namespace ImageToImageConverter.Core.Conversion;
@@ -21,7 +22,7 @@ public sealed record ConversionOutcome(
     ImageItem Item,
     OutcomeStatus Status,
     string? OutputPath,
-    string Message,
+    LocalizedText Message,
     long OutputBytes = 0,
     bool OriginalRemoved = false);
 
@@ -64,11 +65,11 @@ public static class ConversionEngine
         var format = FormatRegistry.GetById(options.TargetFormatId);
         if (format == null || !format.CanWrite)
         {
-            throw new InvalidOperationException("Il formato di destinazione selezionato non è disponibile.");
+            throw new InvalidOperationException(CoreText.Get("Convert_FormatUnavailable"));
         }
         if (options.DestinationMode == DestinationMode.OutputFolder && string.IsNullOrWhiteSpace(options.OutputFolder))
         {
-            throw new InvalidOperationException("Scegli una cartella di destinazione.");
+            throw new InvalidOperationException(CoreText.Get("Convert_ChooseFolder"));
         }
 
         var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -113,7 +114,7 @@ public static class ConversionEngine
         {
             ordered.Add(outcomes.TryGetValue(i, out var o)
                 ? o
-                : new ConversionOutcome(plans[i].Item, OutcomeStatus.Cancelled, null, "Annullato."));
+                : new ConversionOutcome(plans[i].Item, OutcomeStatus.Cancelled, null, LocalizedText.Of("Convert_Cancelled")));
         }
 
         return new ConversionSummary
@@ -129,11 +130,11 @@ public static class ConversionEngine
     {
         if (!item.IsReadable)
         {
-            return new ConversionOutcome(item, OutcomeStatus.Failed, null, "File non leggibile: " + item.Details);
+            return new ConversionOutcome(item, OutcomeStatus.Failed, null, LocalizedText.Of("Convert_Unreadable", item.DetailsText));
         }
         if (plan.IsSkipped)
         {
-            return new ConversionOutcome(item, OutcomeStatus.Skipped, null, plan.SkipReason ?? "Saltato.");
+            return new ConversionOutcome(item, OutcomeStatus.Skipped, null, plan.SkipReason ?? LocalizedText.Of("Convert_Skipped"));
         }
 
         string outputPath = plan.OutputPath!;
@@ -159,7 +160,8 @@ public static class ConversionEngine
             }
 
             long outBytes = new FileInfo(outputPath).Length;
-            string message = (plan.WillOverwrite ? "Sovrascritto " : "Creato ") + Path.GetFileName(outputPath);
+            string outputName = Path.GetFileName(outputPath);
+            var message = LocalizedText.Of(plan.WillOverwrite ? "Convert_Overwritten" : "Convert_Created", outputName);
 
             bool removed = false;
             if (options.OriginalsMode != OriginalsMode.Keep && outBytes > 0 && !OutputPlanner.PathsEqual(outputPath, item.FullPath))
@@ -169,18 +171,18 @@ public static class ConversionEngine
                     if (options.OriginalsMode == OriginalsMode.RecycleBin)
                     {
                         SafeFile.MoveToRecycleBin(item.FullPath);
-                        message += " · originale nel Cestino";
+                        message = LocalizedText.Of("Convert_WithOriginalRecycled", message);
                     }
                     else
                     {
                         File.Delete(item.FullPath);
-                        message += " · originale eliminato";
+                        message = LocalizedText.Of("Convert_WithOriginalDeleted", message);
                     }
                     removed = true;
                 }
                 catch (Exception ex)
                 {
-                    message += " · originale NON rimosso: " + ex.Message;
+                    message = LocalizedText.Of("Convert_WithOriginalNotRemoved", message, ex.Message);
                 }
             }
 
@@ -188,7 +190,7 @@ public static class ConversionEngine
         }
         catch (OperationCanceledException)
         {
-            return new ConversionOutcome(item, OutcomeStatus.Cancelled, null, "Annullato.");
+            return new ConversionOutcome(item, OutcomeStatus.Cancelled, null, LocalizedText.Of("Convert_Cancelled"));
         }
         catch (Exception ex)
         {
@@ -203,7 +205,7 @@ public static class ConversionEngine
         cancellationToken.ThrowIfCancellationRequested();
         if (frames.Count == 0)
         {
-            throw new InvalidDataException("Nessuna immagine nel file.");
+            throw new InvalidDataException(CoreText.Get("Convert_NoImage"));
         }
 
         bool sourceAnimated = frames.Count > 1 && item.DetectedFormatId is "gif" or "webp" or "png";

@@ -15,11 +15,36 @@ using ImageToImageConverter.Core.Planning;
 using ImageToImageConverter.Core.Reporting;
 using ImageToImageConverter.Core.Scanning;
 using ImageToImageConverter.Core.Settings;
+using ImageToImageConverter.Localization;
 using ImageToImageConverter.Services;
 
 namespace ImageToImageConverter.ViewModels;
 
-public sealed record Choice<T>(T Value, string Label);
+/// <summary>An option of a combo box; its label is looked up again when the language changes.</summary>
+public sealed class Choice<T> : ObservableObject
+{
+    private readonly string? _key;
+    private readonly string? _fixedLabel;
+
+    private Choice(T value, string? key, string? fixedLabel)
+    {
+        Value = value;
+        _key = key;
+        _fixedLabel = fixedLabel;
+    }
+
+    /// <summary>Option whose label is the localized string <paramref name="key"/>.</summary>
+    public static Choice<T> Of(T value, string key) => new(value, key, null);
+
+    /// <summary>Option with a label that is never translated (for example a language name).</summary>
+    public static Choice<T> Fixed(T value, string label) => new(value, null, label);
+
+    public T Value { get; }
+
+    public string Label => _fixedLabel ?? Loc.Get(_key!);
+
+    public void RefreshLabel() => OnPropertyChanged(nameof(Label));
+}
 
 public enum ListFilter
 {
@@ -52,10 +77,15 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _loadingSettings;
     private string? _lastOutputFolder;
 
-    public MainViewModel(IDialogService dialogs)
+    private Func<string>? _status;
+    private Func<string>? _banner;
+    private Func<string>? _previewErrorText;
+
+    public MainViewModel(IDialogService dialogs, AppSettings settings)
     {
         _dialogs = dialogs;
-        _settings = SettingsStore.Load();
+        _settings = settings;
+        Loc.Instance.LanguageChanged += (_, _) => RefreshLanguage();
 
         WritableFormats = FormatRegistry.Writable.ToList();
         Items = new ObservableCollection<ItemViewModel>();
@@ -69,6 +99,7 @@ public sealed partial class MainViewModel : ObservableObject
         };
 
         ApplySettings(_settings);
+        SetStatus(() => Loc.Get("Status_Start"));
         UpdateSummary();
     }
 
@@ -78,46 +109,66 @@ public sealed partial class MainViewModel : ObservableObject
 
     public IReadOnlyList<Choice<ResizeMode>> ResizeModes { get; } =
     [
-        new(ResizeMode.None, "Dimensioni originali"),
-        new(ResizeMode.LongestSide, "Lato lungo massimo"),
-        new(ResizeMode.Percentage, "Percentuale"),
-        new(ResizeMode.FitBox, "Adatta a riquadro"),
+        Choice<ResizeMode>.Of(ResizeMode.None, "Resize_None"),
+        Choice<ResizeMode>.Of(ResizeMode.LongestSide, "Resize_Longest"),
+        Choice<ResizeMode>.Of(ResizeMode.Percentage, "Resize_Percent"),
+        Choice<ResizeMode>.Of(ResizeMode.FitBox, "Resize_Box"),
     ];
 
     public IReadOnlyList<Choice<MetadataMode>> MetadataModes { get; } =
     [
-        new(MetadataMode.KeepAll, "Conserva tutti i metadati"),
-        new(MetadataMode.RemoveGps, "Rimuovi solo la posizione GPS"),
-        new(MetadataMode.RemoveAll, "Rimuovi tutti i metadati"),
+        Choice<MetadataMode>.Of(MetadataMode.KeepAll, "Metadata_Keep"),
+        Choice<MetadataMode>.Of(MetadataMode.RemoveGps, "Metadata_RemoveGps"),
+        Choice<MetadataMode>.Of(MetadataMode.RemoveAll, "Metadata_RemoveAll"),
     ];
 
     public IReadOnlyList<Choice<ConflictPolicy>> ConflictPolicies { get; } =
     [
-        new(ConflictPolicy.Skip, "Salta (sicuro)"),
-        new(ConflictPolicy.Rename, "Rinomina, es. foto (1).jpg"),
-        new(ConflictPolicy.Overwrite, "Sovrascrivi"),
+        Choice<ConflictPolicy>.Of(ConflictPolicy.Skip, "Conflict_Skip"),
+        Choice<ConflictPolicy>.Of(ConflictPolicy.Rename, "Conflict_Rename"),
+        Choice<ConflictPolicy>.Of(ConflictPolicy.Overwrite, "Conflict_Overwrite"),
     ];
 
     public IReadOnlyList<Choice<OriginalsMode>> OriginalsModes { get; } =
     [
-        new(OriginalsMode.Keep, "Mantieni gli originali"),
-        new(OriginalsMode.RecycleBin, "Sposta nel Cestino dopo la conversione"),
-        new(OriginalsMode.DeletePermanently, "Elimina definitivamente dopo la conversione"),
+        Choice<OriginalsMode>.Of(OriginalsMode.Keep, "Originals_Keep"),
+        Choice<OriginalsMode>.Of(OriginalsMode.RecycleBin, "Originals_Recycle"),
+        Choice<OriginalsMode>.Of(OriginalsMode.DeletePermanently, "Originals_Delete"),
     ];
 
     public IReadOnlyList<Choice<ListFilter>> Filters { get; } =
     [
-        new(ListFilter.All, "Tutti i file"),
-        new(ListFilter.Checked, "Selezionati"),
-        new(ListFilter.ToConvert, "Da convertire"),
-        new(ListFilter.Problems, "Con problemi"),
-        new(ListFilter.Converted, "Convertiti"),
-        new(ListFilter.Failed, "Conversione fallita"),
+        Choice<ListFilter>.Of(ListFilter.All, "Filter_All"),
+        Choice<ListFilter>.Of(ListFilter.Checked, "Filter_Checked"),
+        Choice<ListFilter>.Of(ListFilter.ToConvert, "Filter_ToConvert"),
+        Choice<ListFilter>.Of(ListFilter.Problems, "Filter_Problems"),
+        Choice<ListFilter>.Of(ListFilter.Converted, "Filter_Converted"),
+        Choice<ListFilter>.Of(ListFilter.Failed, "Filter_Failed"),
+    ];
+
+    public IReadOnlyList<Choice<string>> Languages { get; } =
+    [
+        Choice<string>.Of(Loc.Auto, "Language_Auto"),
+        Choice<string>.Fixed("en", "English"),
+        Choice<string>.Fixed("it", "Italiano"),
     ];
 
     public int MaxParallelismLimit { get; } = Math.Max(1, Environment.ProcessorCount);
 
-    public string NameTokensHelp { get; } = string.Join("  ", OutputPlanner.Tokens.Select(t => t.Token + " " + t.Description));
+    public string NameTokensHelp => string.Join("  ", OutputPlanner.Tokens.Select(t => t.Token + " " + t.Description));
+
+    [ObservableProperty]
+    private string _language = Loc.Auto;
+
+    partial void OnLanguageChanged(string value)
+    {
+        if (_loadingSettings)
+        {
+            return;
+        }
+        _settings.Language = value;
+        Loc.Instance.Apply(value);
+    }
 
     // ------------------------------------------------------------------ Elenco file
 
@@ -249,8 +300,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string OriginalsWarning => OriginalsMode switch
     {
-        OriginalsMode.RecycleBin => "Ogni originale convertito con successo verrà spostato nel Cestino (recuperabile). I file saltati o in errore non vengono toccati.",
-        OriginalsMode.DeletePermanently => "ATTENZIONE: ogni originale convertito con successo verrà eliminato in modo definitivo. I file saltati o in errore non vengono toccati.",
+        OriginalsMode.RecycleBin => Loc.Get("Originals_Recycle_Warning"),
+        OriginalsMode.DeletePermanently => Loc.Get("Originals_Delete_Warning"),
         _ => string.Empty,
     };
 
@@ -348,6 +399,7 @@ public sealed partial class MainViewModel : ObservableObject
             MaxParallelism = Math.Clamp(c.MaxParallelism, 1, MaxParallelismLimit);
             IncludeSubfolders = s.IncludeSubfolders;
             DeepCheck = s.DeepCheck;
+            Language = s.Language is "en" or "it" ? s.Language : Loc.Auto;
         }
         finally
         {
@@ -363,6 +415,7 @@ public sealed partial class MainViewModel : ObservableObject
         _settings.Conversion = BuildOptions();
         _settings.IncludeSubfolders = IncludeSubfolders;
         _settings.DeepCheck = DeepCheck;
+        _settings.Language = Language;
         SettingsStore.Save(_settings);
     }
 
@@ -376,13 +429,13 @@ public sealed partial class MainViewModel : ObservableObject
         }
         var sample = SelectedItem?.Item ?? new ImageItem
         {
-            FullPath = @"C:\Foto\IMG_0001.HEIC",
-            RootFolder = @"C:\Foto",
+            FullPath = Loc.Get("Sample_Path"),
+            RootFolder = Path.GetDirectoryName(Loc.Get("Sample_Path"))!,
             Width = 4032,
             Height = 3024,
             DateTaken = new DateTime(2024, 7, 14, 18, 30, 5),
         };
-        NamePreview = "Esempio: " + OutputPlanner.ExpandPattern(NamePattern, sample, format, 0, DateTime.Now) + format.PrimaryExtension;
+        NamePreview = Loc.Format("NamePreview", OutputPlanner.ExpandPattern(NamePattern, sample, format, 0, DateTime.Now) + format.PrimaryExtension);
     }
 
     private void ReevaluateAll()
@@ -416,7 +469,7 @@ public sealed partial class MainViewModel : ObservableObject
     private double _progressMaximum = 1;
 
     [ObservableProperty]
-    private string _statusText = "Aggiungi file o cartelle per iniziare.";
+    private string _statusText = string.Empty;
 
     [ObservableProperty]
     private string _summaryText = string.Empty;
@@ -426,7 +479,7 @@ public sealed partial class MainViewModel : ObservableObject
     private int _checkedCount;
 
     [ObservableProperty]
-    private string _convertButtonText = "Converti";
+    private string _convertButtonText = string.Empty;
 
     [ObservableProperty]
     private string? _bannerText;
@@ -456,21 +509,71 @@ public sealed partial class MainViewModel : ObservableObject
             }
         }
         CheckedCount = checkedCount;
-        ConvertButtonText = checkedCount > 0 ? $"Converti {checkedCount} file" : "Converti";
+        ConvertButtonText = checkedCount switch
+        {
+            0 => Loc.Get("Convert"),
+            1 => Loc.Get("Convert_1"),
+            _ => Loc.Format("Convert_N", checkedCount),
+        };
         SummaryText = total == 0
-            ? "Nessun file"
-            : $"{total} file · {checkedCount} selezionati ({Formatting.Bytes(checkedBytes)})" + (problems > 0 ? $" · {problems} non leggibili" : string.Empty);
+            ? Loc.Get("Summary_None")
+            : Loc.Format("Summary", total, checkedCount, Formatting.Bytes(checkedBytes))
+              + (problems > 0 ? Loc.Format("Summary_Unreadable", problems) : string.Empty);
         OnPropertyChanged(nameof(HasItems));
     }
 
-    private void ShowBanner(string text, BannerKind kind)
+    private void ShowBanner(Func<string> text, BannerKind kind)
     {
-        BannerText = text;
+        _banner = text;
+        BannerText = text();
         BannerKind = kind;
     }
 
+    private void ClearBanner()
+    {
+        _banner = null;
+        BannerText = null;
+    }
+
+    /// <summary>Sets the status line; the text is rebuilt if the language changes.</summary>
+    private void SetStatus(Func<string> text)
+    {
+        _status = text;
+        StatusText = text();
+    }
+
+    private void SetPreviewError(Func<string>? text)
+    {
+        _previewErrorText = text;
+        PreviewError = text?.Invoke();
+    }
+
+    /// <summary>Rebuilds every text produced by the view model in the new language.</summary>
+    private void RefreshLanguage()
+    {
+        foreach (var choice in ResizeModes) { choice.RefreshLabel(); }
+        foreach (var choice in MetadataModes) { choice.RefreshLabel(); }
+        foreach (var choice in ConflictPolicies) { choice.RefreshLabel(); }
+        foreach (var choice in OriginalsModes) { choice.RefreshLabel(); }
+        foreach (var choice in Filters) { choice.RefreshLabel(); }
+        foreach (var choice in Languages) { choice.RefreshLabel(); }
+        OnPropertyChanged(nameof(FormatNote));
+        OnPropertyChanged(nameof(OriginalsWarning));
+        OnPropertyChanged(nameof(NameTokensHelp));
+        if (_status != null) { StatusText = _status(); }
+        if (_banner != null) { BannerText = _banner(); }
+        if (_previewErrorText != null) { PreviewError = _previewErrorText(); }
+        foreach (var vm in Items)
+        {
+            vm.RefreshLanguage();
+        }
+        ReevaluateAll();
+        UpdateNamePreview();
+        DetailsText = SelectedItem != null ? BuildDetails(SelectedItem) : string.Empty;
+    }
+
     [RelayCommand]
-    private void CloseBanner() => BannerText = null;
+    private void CloseBanner() => ClearBanner();
 
     // ------------------------------------------------------------------ Aggiunta e analisi
 
@@ -488,7 +591,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private async Task AddFolders()
     {
-        var folders = _dialogs.PickFolders("Scegli una o più cartelle con le immagini da convertire", _settings.LastSourceFolder, multiselect: true);
+        var folders = _dialogs.PickFolders(Loc.Get("Dialog_PickFolders"), _settings.LastSourceFolder, multiselect: true);
         if (folders.Length > 0)
         {
             _settings.LastSourceFolder = folders[0];
@@ -506,9 +609,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         var pathList = paths.ToList();
         IsBusy = true;
-        BannerText = null;
+        ClearBanner();
         IsProgressIndeterminate = true;
-        StatusText = "Ricerca delle immagini…";
+        SetStatus(() => Loc.Get("Status_Scanning"));
         _workCts = new CancellationTokenSource();
         var token = _workCts.Token;
         bool includeSub = IncludeSubfolders;
@@ -524,12 +627,11 @@ public sealed partial class MainViewModel : ObservableObject
 
             if (files.Count == 0)
             {
-                StatusText = found.Count == 0
-                    ? "Nessuna immagine supportata trovata."
-                    : "I file indicati sono già nell'elenco.";
-                if (found.Count == 0)
+                bool none = found.Count == 0;
+                SetStatus(() => Loc.Get(none ? "Status_NoneFound" : "Status_AlreadyListed"));
+                if (none)
                 {
-                    ShowBanner("Nessuna immagine supportata trovata nei percorsi indicati.", BannerKind.Warning);
+                    ShowBanner(() => Loc.Get("Banner_NoneFound"), BannerKind.Warning);
                 }
                 return;
             }
@@ -553,7 +655,8 @@ public sealed partial class MainViewModel : ObservableObject
                 Items.Add(vm);
                 added++;
                 ProgressValue = added;
-                StatusText = $"Analisi {added}/{files.Count}: {item.FileName}";
+                int n = added;
+                SetStatus(() => Loc.Format("Status_Analysing", n, files.Count, item.FileName));
                 if (added % 25 == 0 || added == files.Count)
                 {
                     UpdateSummary();
@@ -573,17 +676,20 @@ public sealed partial class MainViewModel : ObservableObject
             // L'ordine di completamento è casuale: riordina per percorso.
             await System.Windows.Application.Current.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
             SortItemsByPath();
-            StatusText = $"Analisi completata: {files.Count} file in {Formatting.Duration(sw.Elapsed)}."
-                + (skippedKnown > 0 ? $" {skippedKnown} già presenti nell'elenco." : string.Empty);
+            var elapsed = sw.Elapsed;
+            int analysed = files.Count;
+            int known = skippedKnown;
+            SetStatus(() => Loc.Format("Status_AnalysisDone", analysed, Formatting.Duration(elapsed))
+                + (known > 0 ? Loc.Format("Status_AlreadyListedN", known) : string.Empty));
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Analisi annullata.";
+            SetStatus(() => Loc.Get("Status_AnalysisCancelled"));
         }
         catch (Exception ex)
         {
-            StatusText = "Errore durante l'analisi.";
-            ShowBanner("Errore durante l'analisi: " + ex.Message, BannerKind.Error);
+            SetStatus(() => Loc.Get("Status_AnalysisError"));
+            ShowBanner(() => Loc.Format("Banner_AnalysisError", ex.Message), BannerKind.Error);
         }
         finally
         {
@@ -619,8 +725,8 @@ public sealed partial class MainViewModel : ObservableObject
         Items.Clear();
         _knownPaths.Clear();
         SelectedItem = null;
-        BannerText = null;
-        StatusText = "Elenco svuotato.";
+        ClearBanner();
+        SetStatus(() => Loc.Get("Status_Cleared"));
         UpdateSummary();
     }
 
@@ -689,7 +795,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void BrowseOutputFolder()
     {
-        var picked = _dialogs.PickFolders("Scegli la cartella di destinazione", OutputFolder ?? _settings.LastSourceFolder, multiselect: false);
+        var picked = _dialogs.PickFolders(Loc.Get("Dialog_PickOutput"), OutputFolder ?? _settings.LastSourceFolder, multiselect: false);
         if (picked.Length > 0)
         {
             OutputFolder = picked[0];
@@ -721,7 +827,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _previewCts?.Cancel();
         Preview = null;
-        PreviewError = null;
+        SetPreviewError(null);
         UpdateNamePreview();
 
         if (vm == null)
@@ -735,7 +841,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (!vm.Item.IsReadable)
         {
-            PreviewError = "Anteprima non disponibile: file non leggibile.";
+            SetPreviewError(() => Loc.Get("Preview_Unreadable"));
             return;
         }
 
@@ -773,7 +879,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (!cts.IsCancellationRequested)
             {
-                PreviewError = "Anteprima non disponibile: " + ex.Message;
+                SetPreviewError(() => Loc.Format("Preview_Error", ex.Message));
             }
         }
         finally
@@ -806,19 +912,19 @@ public sealed partial class MainViewModel : ObservableObject
         var lines = new List<string>
         {
             i.FullPath,
-            $"{i.DetectedFormat} · {i.ResolutionText} · {Formatting.Bytes(i.SizeBytes)}" + (i.HasAlpha ? " · trasparenza" : string.Empty),
+            $"{i.DetectedFormat} · {i.ResolutionText} · {Formatting.Bytes(i.SizeBytes)}" + (i.HasAlpha ? Loc.Get("Details_Alpha") : string.Empty),
         };
         if (i.DateTaken.HasValue)
         {
-            lines.Add("Scattata il " + i.DateTaken.Value.ToString("dd/MM/yyyy HH:mm"));
+            lines.Add(Loc.Format("Details_Taken", i.DateTaken.Value));
         }
         if (!string.IsNullOrEmpty(i.CameraModel))
         {
-            lines.Add("Fotocamera: " + i.CameraModel);
+            lines.Add(Loc.Format("Details_Camera", i.CameraModel));
         }
         if (i.HasGps)
         {
-            lines.Add("Contiene la posizione GPS");
+            lines.Add(Loc.Get("Details_Gps"));
         }
         if (!string.IsNullOrEmpty(vm.StateTooltip))
         {
@@ -841,7 +947,7 @@ public sealed partial class MainViewModel : ObservableObject
         var format = TargetFormat;
         if (format == null)
         {
-            _dialogs.ShowError("Scegli un formato di destinazione.", "Formato mancante");
+            _dialogs.ShowError(Loc.Get("Error_NoFormat"), Loc.Get("Error_NoFormat_Title"));
             return;
         }
 
@@ -861,7 +967,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
             catch (Exception ex)
             {
-                _dialogs.ShowError("Impossibile usare la cartella di destinazione:\n" + ex.Message, "Cartella non valida");
+                _dialogs.ShowError(Loc.Format("Error_OutputFolder", ex.Message), Loc.Get("Error_OutputFolder_Title"));
                 return;
             }
         }
@@ -875,22 +981,20 @@ public sealed partial class MainViewModel : ObservableObject
         var options = BuildOptions();
         if (options.OriginalsMode != OriginalsMode.Keep)
         {
-            string how = options.OriginalsMode == OriginalsMode.RecycleBin ? "spostati nel Cestino" : "ELIMINATI DEFINITIVAMENTE";
-            if (!_dialogs.Confirm(
-                    $"Dopo ogni conversione riuscita i {selected.Count} file originali selezionati verranno {how}.\n\n" +
-                    "I file saltati o in errore non vengono toccati.\n\nVuoi continuare?",
-                    "Conferma rimozione originali", warning: true))
+            string message = Loc.Format(
+                options.OriginalsMode == OriginalsMode.RecycleBin ? "Confirm_Recycle" : "Confirm_Delete", selected.Count);
+            if (!_dialogs.Confirm(message, Loc.Get("Confirm_Title"), warning: true))
             {
                 return;
             }
         }
 
         IsBusy = true;
-        BannerText = null;
+        ClearBanner();
         IsProgressIndeterminate = false;
         ProgressMaximum = selected.Count;
         ProgressValue = 0;
-        StatusText = "Conversione in corso…";
+        SetStatus(() => Loc.Get("Status_Converting"));
         _workCts = new CancellationTokenSource();
         var map = selected.ToDictionary(v => v.Item);
         var sw = Stopwatch.StartNew();
@@ -905,12 +1009,12 @@ public sealed partial class MainViewModel : ObservableObject
             if (p.Completed > 0 && p.Completed < p.Total)
             {
                 var remaining = TimeSpan.FromTicks(sw.Elapsed.Ticks / p.Completed * (p.Total - p.Completed));
-                StatusText = $"Convertiti {p.Completed}/{p.Total} · circa {Formatting.Duration(remaining)} rimanenti" +
-                             (p.CurrentFile != null ? " · " + p.CurrentFile : string.Empty);
+                SetStatus(() => Loc.Format("Status_ConvertedEta", p.Completed, p.Total, Formatting.Duration(remaining)) +
+                                (p.CurrentFile != null ? " · " + p.CurrentFile : string.Empty));
             }
             else if (p.CurrentFile != null)
             {
-                StatusText = $"Conversione {p.Completed}/{p.Total}: {p.CurrentFile}";
+                SetStatus(() => Loc.Format("Status_ConvertingFile", p.Completed, p.Total, p.CurrentFile));
             }
         });
 
@@ -930,18 +1034,9 @@ public sealed partial class MainViewModel : ObservableObject
                 : summary.Outcomes.FirstOrDefault(o => o.OutputPath != null)?.OutputPath is { } p ? Path.GetDirectoryName(p) : null;
             CanOpenOutput = _lastOutputFolder != null;
 
-            string text = (summary.Cancelled ? "Conversione annullata. " : "Conversione completata. ") +
-                          $"{summary.Converted} convertiti, {summary.Skipped} saltati, {summary.Failed} errori in {Formatting.Duration(summary.Elapsed)}.";
-            if (summary.Converted > 0)
-            {
-                text += $" Peso: {Formatting.Bytes(summary.InputBytes)} → {Formatting.Bytes(summary.OutputBytes)}.";
-            }
-            if (summary.OriginalsRemoved > 0)
-            {
-                text += $" Originali rimossi: {summary.OriginalsRemoved}.";
-            }
-            ShowBanner(text, summary.Failed > 0 ? BannerKind.Error : summary.Cancelled ? BannerKind.Warning : BannerKind.Success);
-            StatusText = summary.Cancelled ? "Conversione annullata." : "Conversione completata.";
+            ShowBanner(() => BuildSummaryBanner(summary),
+                summary.Failed > 0 ? BannerKind.Error : summary.Cancelled ? BannerKind.Warning : BannerKind.Success);
+            SetStatus(() => Loc.Get(summary.Cancelled ? "Status_ConversionCancelled" : "Status_ConversionDone"));
             if (summary.Failed > 0)
             {
                 Filter = ListFilter.Failed;
@@ -950,8 +1045,8 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ShowBanner("Errore durante la conversione: " + ex.Message, BannerKind.Error);
-            StatusText = "Errore durante la conversione.";
+            ShowBanner(() => Loc.Format("Banner_ConversionError", ex.Message), BannerKind.Error);
+            SetStatus(() => Loc.Get("Status_ConversionError"));
         }
         finally
         {
@@ -972,7 +1067,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (_workCts is { IsCancellationRequested: false })
         {
             _workCts.Cancel();
-            StatusText = "Annullamento in corso…";
+            SetStatus(() => Loc.Get("Status_Cancelling"));
         }
     }
 
@@ -990,10 +1085,10 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (Items.Count == 0)
         {
-            _dialogs.ShowInfo("Aggiungi prima dei file da analizzare.", "Nessun dato");
+            _dialogs.ShowInfo(Loc.Get("Report_NoData"), Loc.Get("Report_NoData_Title"));
             return;
         }
-        string? path = _dialogs.PickSaveFile("report_immagini_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".csv", "File CSV (*.csv)|*.csv");
+        string? path = _dialogs.PickSaveFile(Loc.Get("Report_FileName") + "_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".csv", Loc.Get("Report_Filter"));
         if (path == null)
         {
             return;
@@ -1012,12 +1107,27 @@ public sealed partial class MainViewModel : ObservableObject
                 }, vm.OutputPath, vm.OutcomeText, vm.OutputPath != null && File.Exists(vm.OutputPath) ? new FileInfo(vm.OutputPath).Length : 0);
             }
             CsvReport.Write(path, Items.Select(v => v.Item), outcomes);
-            ShowBanner("Report esportato: " + path, BannerKind.Info);
+            ShowBanner(() => Loc.Format("Banner_ReportSaved", path), BannerKind.Info);
         }
         catch (Exception ex)
         {
-            _dialogs.ShowError("Impossibile salvare il report:\n" + ex.Message, "Esporta report");
+            _dialogs.ShowError(Loc.Format("Error_Report", ex.Message), Loc.Get("Error_Report_Title"));
         }
+    }
+
+    private static string BuildSummaryBanner(ConversionSummary summary)
+    {
+        string text = Loc.Format(summary.Cancelled ? "Banner_Cancelled" : "Banner_Done",
+            summary.Converted, summary.Skipped, summary.Failed, Formatting.Duration(summary.Elapsed));
+        if (summary.Converted > 0)
+        {
+            text += Loc.Format("Banner_Size", Formatting.Bytes(summary.InputBytes), Formatting.Bytes(summary.OutputBytes));
+        }
+        if (summary.OriginalsRemoved > 0)
+        {
+            text += Loc.Format("Banner_OriginalsRemoved", summary.OriginalsRemoved);
+        }
+        return text;
     }
 
     public void CancelWork() => _workCts?.Cancel();

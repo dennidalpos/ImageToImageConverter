@@ -1,4 +1,5 @@
 using System.Text;
+using ImageToImageConverter.Core.Localization;
 
 namespace ImageToImageConverter.Core.Inspection;
 
@@ -7,7 +8,7 @@ namespace ImageToImageConverter.Core.Inspection;
 /// </summary>
 public static class MagicDetector
 {
-    public sealed record Detection(string? FormatId, string Description);
+    public sealed record Detection(string? FormatId, LocalizedText Description);
 
     private static readonly HashSet<string> HeifBrands = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -128,7 +129,7 @@ public static class MagicDetector
 
         if (h.Length >= 4 && h[0] == 0 && h[1] == 0 && h[2] == 1 && h[3] == 0)
         {
-            return new("ico", "Icona");
+            return new("ico", LocalizedText.Of("Detect_Icon"));
         }
 
         if (h.Length >= 4)
@@ -141,7 +142,7 @@ public static class MagicDetector
             }
         }
 
-        return new(null, "Sconosciuto");
+        return new(null, LocalizedText.Of("Detect_Unknown"));
     }
 
     /// <summary>

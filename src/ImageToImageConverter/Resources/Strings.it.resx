@@ -1,0 +1,546 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>  <data name="App_Title" xml:space="preserve">
+    <value>Convertitore immagini</value>
+  </data>
+  <data name="App_Subtitle" xml:space="preserve">
+    <value>Qualsiasi formato → qualsiasi formato, a lotti o singoli file</value>
+  </data>
+  <data name="AddFiles" xml:space="preserve">
+    <value>Aggiungi file…</value>
+  </data>
+  <data name="AddFiles_Tip" xml:space="preserve">
+    <value>Aggiungi uno o più file (Ctrl+O)</value>
+  </data>
+  <data name="AddFolders" xml:space="preserve">
+    <value>Aggiungi cartella…</value>
+  </data>
+  <data name="AddFolders_Tip" xml:space="preserve">
+    <value>Aggiungi una o più cartelle (Ctrl+Maiusc+O)</value>
+  </data>
+  <data name="IncludeSubfolders" xml:space="preserve">
+    <value>Includi sottocartelle</value>
+  </data>
+  <data name="DeepCheck" xml:space="preserve">
+    <value>Verifica approfondita</value>
+  </data>
+  <data name="DeepCheck_Tip" xml:space="preserve">
+    <value>Decodifica completamente ogni file durante l&apos;analisi per scoprire i file danneggiati (più lento).</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Svuota elenco</value>
+  </data>
+  <data name="Clear_Tip" xml:space="preserve">
+    <value>Svuota l&apos;elenco (i file non vengono toccati)</value>
+  </data>
+  <data name="Language_Tip" xml:space="preserve">
+    <value>Lingua dell&apos;interfaccia</value>
+  </data>
+  <data name="Language_Auto" xml:space="preserve">
+    <value>Automatica (Windows)</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Chiudi</value>
+  </data>
+  <data name="OpenDestination" xml:space="preserve">
+    <value>Apri destinazione</value>
+  </data>
+  <data name="Filter_Tip" xml:space="preserve">
+    <value>Filtra l&apos;elenco</value>
+  </data>
+  <data name="Check_Label" xml:space="preserve">
+    <value>Spunta:</value>
+  </data>
+  <data name="Check_ToConvert" xml:space="preserve">
+    <value>Da convertire</value>
+  </data>
+  <data name="Check_ToConvert_Tip" xml:space="preserve">
+    <value>Spunta solo i file pronti (esclusi già convertiti e stesso formato)</value>
+  </data>
+  <data name="Check_All" xml:space="preserve">
+    <value>Tutti</value>
+  </data>
+  <data name="Check_None" xml:space="preserve">
+    <value>Nessuno</value>
+  </data>
+  <data name="Search_Tip" xml:space="preserve">
+    <value>Cerca per nome, cartella o formato (Ctrl+F)</value>
+  </data>
+  <data name="Empty_Title" xml:space="preserve">
+    <value>Trascina qui immagini o cartelle</value>
+  </data>
+  <data name="Empty_Body" xml:space="preserve">
+    <value>HEIC, JPEG, PNG, WebP, AVIF, JPEG XL, TIFF, GIF, BMP, ICO, PSD, SVG e RAW delle fotocamere. Ogni file viene analizzato prima della conversione.</value>
+  </data>
+  <data name="Empty_PickFiles" xml:space="preserve">
+    <value>Scegli file</value>
+  </data>
+  <data name="Empty_PickFolder" xml:space="preserve">
+    <value>Scegli cartella</value>
+  </data>
+  <data name="Menu_Open" xml:space="preserve">
+    <value>Apri</value>
+  </data>
+  <data name="Menu_ShowInExplorer" xml:space="preserve">
+    <value>Mostra in Esplora risorse</value>
+  </data>
+  <data name="Menu_Remove" xml:space="preserve">
+    <value>Rimuovi dall&apos;elenco</value>
+  </data>
+  <data name="Menu_Remove_Key" xml:space="preserve">
+    <value>Canc</value>
+  </data>
+  <data name="Include_Tip" xml:space="preserve">
+    <value>Includi nella conversione</value>
+  </data>
+  <data name="Col_Name" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="Col_Folder" xml:space="preserve">
+    <value>Cartella</value>
+  </data>
+  <data name="Col_Format" xml:space="preserve">
+    <value>Formato</value>
+  </data>
+  <data name="Col_Resolution" xml:space="preserve">
+    <value>Risoluzione</value>
+  </data>
+  <data name="Col_Size" xml:space="preserve">
+    <value>Dimensione</value>
+  </data>
+  <data name="Col_State" xml:space="preserve">
+    <value>Stato</value>
+  </data>
+  <data name="Col_Output" xml:space="preserve">
+    <value>Uscita prevista</value>
+  </data>
+  <data name="Col_Outcome" xml:space="preserve">
+    <value>Esito</value>
+  </data>
+  <data name="Preview_Title" xml:space="preserve">
+    <value>Anteprima</value>
+  </data>
+  <data name="Preview_Empty" xml:space="preserve">
+    <value>Seleziona un file per vederne l&apos;anteprima</value>
+  </data>
+  <data name="Preview_Unreadable" xml:space="preserve">
+    <value>Anteprima non disponibile: file non leggibile.</value>
+  </data>
+  <data name="Preview_Error" xml:space="preserve">
+    <value>Anteprima non disponibile: {0}</value>
+  </data>
+  <data name="Output_Title" xml:space="preserve">
+    <value>Formato di uscita</value>
+  </data>
+  <data name="Quality" xml:space="preserve">
+    <value>Qualità</value>
+  </data>
+  <data name="Lossless" xml:space="preserve">
+    <value>Senza perdita (lossless)</value>
+  </data>
+  <data name="Resize_Title" xml:space="preserve">
+    <value>Ridimensiona</value>
+  </data>
+  <data name="Resize_None" xml:space="preserve">
+    <value>Dimensioni originali</value>
+  </data>
+  <data name="Resize_Longest" xml:space="preserve">
+    <value>Lato lungo massimo</value>
+  </data>
+  <data name="Resize_Percent" xml:space="preserve">
+    <value>Percentuale</value>
+  </data>
+  <data name="Resize_Box" xml:space="preserve">
+    <value>Adatta a riquadro</value>
+  </data>
+  <data name="Resize_Longest_Tip" xml:space="preserve">
+    <value>Lato più lungo, in pixel</value>
+  </data>
+  <data name="Resize_MaxWidth" xml:space="preserve">
+    <value>Larghezza massima</value>
+  </data>
+  <data name="Resize_MaxHeight" xml:space="preserve">
+    <value>Altezza massima</value>
+  </data>
+  <data name="Resize_Hint" xml:space="preserve">
+    <value>Le proporzioni sono sempre mantenute e le immagini più piccole non vengono ingrandite.</value>
+  </data>
+  <data name="Metadata_Title" xml:space="preserve">
+    <value>Metadati e colori</value>
+  </data>
+  <data name="Metadata_Keep" xml:space="preserve">
+    <value>Conserva tutti i metadati</value>
+  </data>
+  <data name="Metadata_RemoveGps" xml:space="preserve">
+    <value>Rimuovi solo la posizione GPS</value>
+  </data>
+  <data name="Metadata_RemoveAll" xml:space="preserve">
+    <value>Rimuovi tutti i metadati</value>
+  </data>
+  <data name="Srgb" xml:space="preserve">
+    <value>Converti i colori in sRGB</value>
+  </data>
+  <data name="Srgb_Tip" xml:space="preserve">
+    <value>Evita colori spenti su foto Display P3 (iPhone) o Adobe RGB visualizzate su schermi standard.</value>
+  </data>
+  <data name="KeepDates" xml:space="preserve">
+    <value>Mantieni le date del file originale</value>
+  </data>
+  <data name="Destination_Title" xml:space="preserve">
+    <value>Destinazione e nomi</value>
+  </data>
+  <data name="Dest_NextTo" xml:space="preserve">
+    <value>Accanto al file originale</value>
+  </data>
+  <data name="Dest_Folder" xml:space="preserve">
+    <value>In una cartella, mantenendo le sottocartelle</value>
+  </data>
+  <data name="Dest_Folder_Tip" xml:space="preserve">
+    <value>Cartella di destinazione</value>
+  </data>
+  <data name="Browse" xml:space="preserve">
+    <value>Sfoglia…</value>
+  </data>
+  <data name="FileNames" xml:space="preserve">
+    <value>Nome dei file</value>
+  </data>
+  <data name="ResetPattern_Tip" xml:space="preserve">
+    <value>Ripristina {name}</value>
+  </data>
+  <data name="Tok_Name_Tip" xml:space="preserve">
+    <value>Nome originale</value>
+  </data>
+  <data name="Tok_Taken_Tip" xml:space="preserve">
+    <value>Data di scatto</value>
+  </data>
+  <data name="Tok_Date_Tip" xml:space="preserve">
+    <value>Data odierna</value>
+  </data>
+  <data name="Tok_Counter_Tip" xml:space="preserve">
+    <value>Contatore</value>
+  </data>
+  <data name="Tok_Size_Tip" xml:space="preserve">
+    <value>Dimensioni originali</value>
+  </data>
+  <data name="Tok_Ext_Tip" xml:space="preserve">
+    <value>Estensione originale</value>
+  </data>
+  <data name="Sample_Path" xml:space="preserve">
+    <value>C:\Foto\IMG_0001.HEIC</value>
+  </data>
+  <data name="NamePreview" xml:space="preserve">
+    <value>Esempio: {0}</value>
+  </data>
+  <data name="Conflict_Label" xml:space="preserve">
+    <value>Se il file esiste già</value>
+  </data>
+  <data name="Conflict_Skip" xml:space="preserve">
+    <value>Salta (sicuro)</value>
+  </data>
+  <data name="Conflict_Rename" xml:space="preserve">
+    <value>Rinomina, es. foto (1).jpg</value>
+  </data>
+  <data name="Conflict_Overwrite" xml:space="preserve">
+    <value>Sovrascrivi</value>
+  </data>
+  <data name="Originals_Title" xml:space="preserve">
+    <value>File originali</value>
+  </data>
+  <data name="Originals_Keep" xml:space="preserve">
+    <value>Mantieni gli originali</value>
+  </data>
+  <data name="Originals_Recycle" xml:space="preserve">
+    <value>Sposta nel Cestino dopo la conversione</value>
+  </data>
+  <data name="Originals_Delete" xml:space="preserve">
+    <value>Elimina definitivamente dopo la conversione</value>
+  </data>
+  <data name="Originals_Recycle_Warning" xml:space="preserve">
+    <value>Ogni originale convertito con successo verrà spostato nel Cestino (recuperabile). I file saltati o in errore non vengono toccati.</value>
+  </data>
+  <data name="Originals_Delete_Warning" xml:space="preserve">
+    <value>ATTENZIONE: ogni originale convertito con successo verrà eliminato in modo definitivo. I file saltati o in errore non vengono toccati.</value>
+  </data>
+  <data name="Performance_Title" xml:space="preserve">
+    <value>Prestazioni</value>
+  </data>
+  <data name="Parallel_Label" xml:space="preserve">
+    <value>File convertiti in parallelo</value>
+  </data>
+  <data name="Parallel_Hint" xml:space="preserve">
+    <value>Valori alti velocizzano i lotti ma usano più memoria (attenzione con RAW e immagini molto grandi).</value>
+  </data>
+  <data name="Report" xml:space="preserve">
+    <value>Report CSV</value>
+  </data>
+  <data name="Report_Tip" xml:space="preserve">
+    <value>Esporta analisi ed esiti in CSV</value>
+  </data>
+  <data name="Report_NoData" xml:space="preserve">
+    <value>Aggiungi prima dei file da analizzare.</value>
+  </data>
+  <data name="Report_NoData_Title" xml:space="preserve">
+    <value>Nessun dato</value>
+  </data>
+  <data name="Report_FileName" xml:space="preserve">
+    <value>report_immagini</value>
+  </data>
+  <data name="Report_Filter" xml:space="preserve">
+    <value>File CSV (*.csv)|*.csv</value>
+  </data>
+  <data name="Banner_ReportSaved" xml:space="preserve">
+    <value>Report esportato: {0}</value>
+  </data>
+  <data name="Error_Report" xml:space="preserve">
+    <value>Impossibile salvare il report:
+{0}</value>
+  </data>
+  <data name="Error_Report_Title" xml:space="preserve">
+    <value>Esporta report</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annulla</value>
+  </data>
+  <data name="Convert" xml:space="preserve">
+    <value>Converti</value>
+  </data>
+  <data name="Convert_1" xml:space="preserve">
+    <value>Converti 1 file</value>
+  </data>
+  <data name="Convert_N" xml:space="preserve">
+    <value>Converti {0} file</value>
+  </data>
+  <data name="Convert_Tip" xml:space="preserve">
+    <value>Converti i file spuntati (Ctrl+Invio)</value>
+  </data>
+  <data name="Filter_All" xml:space="preserve">
+    <value>Tutti i file</value>
+  </data>
+  <data name="Filter_Checked" xml:space="preserve">
+    <value>Selezionati</value>
+  </data>
+  <data name="Filter_ToConvert" xml:space="preserve">
+    <value>Da convertire</value>
+  </data>
+  <data name="Filter_Problems" xml:space="preserve">
+    <value>Con problemi</value>
+  </data>
+  <data name="Filter_Converted" xml:space="preserve">
+    <value>Convertiti</value>
+  </data>
+  <data name="Filter_Failed" xml:space="preserve">
+    <value>Conversione fallita</value>
+  </data>
+  <data name="Summary_None" xml:space="preserve">
+    <value>Nessun file</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>{0} file · {1} selezionati ({2})</value>
+  </data>
+  <data name="Summary_Unreadable" xml:space="preserve">
+    <value> · {0} non leggibili</value>
+  </data>
+  <data name="Status_Start" xml:space="preserve">
+    <value>Aggiungi file o cartelle per iniziare.</value>
+  </data>
+  <data name="Status_Scanning" xml:space="preserve">
+    <value>Ricerca delle immagini…</value>
+  </data>
+  <data name="Status_NoneFound" xml:space="preserve">
+    <value>Nessuna immagine supportata trovata.</value>
+  </data>
+  <data name="Status_AlreadyListed" xml:space="preserve">
+    <value>I file indicati sono già nell&apos;elenco.</value>
+  </data>
+  <data name="Banner_NoneFound" xml:space="preserve">
+    <value>Nessuna immagine supportata trovata nei percorsi indicati.</value>
+  </data>
+  <data name="Status_Analysing" xml:space="preserve">
+    <value>Analisi {0}/{1}: {2}</value>
+  </data>
+  <data name="Status_AnalysisDone" xml:space="preserve">
+    <value>Analisi completata: {0} file in {1}.</value>
+  </data>
+  <data name="Status_AlreadyListedN" xml:space="preserve">
+    <value> {0} già presenti nell&apos;elenco.</value>
+  </data>
+  <data name="Status_AnalysisCancelled" xml:space="preserve">
+    <value>Analisi annullata.</value>
+  </data>
+  <data name="Status_AnalysisError" xml:space="preserve">
+    <value>Errore durante l&apos;analisi.</value>
+  </data>
+  <data name="Banner_AnalysisError" xml:space="preserve">
+    <value>Errore durante l&apos;analisi: {0}</value>
+  </data>
+  <data name="Status_Cleared" xml:space="preserve">
+    <value>Elenco svuotato.</value>
+  </data>
+  <data name="Status_Converting" xml:space="preserve">
+    <value>Conversione in corso…</value>
+  </data>
+  <data name="Status_ConvertedEta" xml:space="preserve">
+    <value>Convertiti {0}/{1} · circa {2} rimanenti</value>
+  </data>
+  <data name="Status_ConvertingFile" xml:space="preserve">
+    <value>Conversione {0}/{1}: {2}</value>
+  </data>
+  <data name="Status_ConversionCancelled" xml:space="preserve">
+    <value>Conversione annullata.</value>
+  </data>
+  <data name="Status_ConversionDone" xml:space="preserve">
+    <value>Conversione completata.</value>
+  </data>
+  <data name="Status_ConversionError" xml:space="preserve">
+    <value>Errore durante la conversione.</value>
+  </data>
+  <data name="Status_Cancelling" xml:space="preserve">
+    <value>Annullamento in corso…</value>
+  </data>
+  <data name="Banner_Done" xml:space="preserve">
+    <value>Conversione completata. {0} convertiti, {1} saltati, {2} errori in {3}.</value>
+  </data>
+  <data name="Banner_Cancelled" xml:space="preserve">
+    <value>Conversione annullata. {0} convertiti, {1} saltati, {2} errori in {3}.</value>
+  </data>
+  <data name="Banner_Size" xml:space="preserve">
+    <value> Peso: {0} → {1}.</value>
+  </data>
+  <data name="Banner_OriginalsRemoved" xml:space="preserve">
+    <value> Originali rimossi: {0}.</value>
+  </data>
+  <data name="Banner_ConversionError" xml:space="preserve">
+    <value>Errore durante la conversione: {0}</value>
+  </data>
+  <data name="Details_Alpha" xml:space="preserve">
+    <value> · trasparenza</value>
+  </data>
+  <data name="Details_Taken" xml:space="preserve">
+    <value>Scattata il {0:g}</value>
+  </data>
+  <data name="Details_Camera" xml:space="preserve">
+    <value>Fotocamera: {0}</value>
+  </data>
+  <data name="Details_Gps" xml:space="preserve">
+    <value>Contiene la posizione GPS</value>
+  </data>
+  <data name="Dialog_PickFiles" xml:space="preserve">
+    <value>Scegli le immagini da convertire</value>
+  </data>
+  <data name="Dialog_PickFolders" xml:space="preserve">
+    <value>Scegli una o più cartelle con le immagini da convertire</value>
+  </data>
+  <data name="Dialog_PickOutput" xml:space="preserve">
+    <value>Scegli la cartella di destinazione</value>
+  </data>
+  <data name="Error_NoFormat" xml:space="preserve">
+    <value>Scegli un formato di destinazione.</value>
+  </data>
+  <data name="Error_NoFormat_Title" xml:space="preserve">
+    <value>Formato mancante</value>
+  </data>
+  <data name="Error_OutputFolder" xml:space="preserve">
+    <value>Impossibile usare la cartella di destinazione:
+{0}</value>
+  </data>
+  <data name="Error_OutputFolder_Title" xml:space="preserve">
+    <value>Cartella non valida</value>
+  </data>
+  <data name="Confirm_Recycle" xml:space="preserve">
+    <value>Dopo ogni conversione riuscita i {0} file originali selezionati verranno spostati nel Cestino.
+
+I file saltati o in errore non vengono toccati.
+
+Vuoi continuare?</value>
+  </data>
+  <data name="Confirm_Delete" xml:space="preserve">
+    <value>Dopo ogni conversione riuscita i {0} file originali selezionati verranno ELIMINATI DEFINITIVAMENTE.
+
+I file saltati o in errore non vengono toccati.
+
+Vuoi continuare?</value>
+  </data>
+  <data name="Confirm_Title" xml:space="preserve">
+    <value>Conferma rimozione originali</value>
+  </data>
+  <data name="Confirm_CloseBusy" xml:space="preserve">
+    <value>È in corso un&apos;operazione. Vuoi interromperla e chiudere?</value>
+  </data>
+  <data name="State_Removed" xml:space="preserve">
+    <value>Originale rimosso</value>
+  </data>
+  <data name="State_Removed_Tip" xml:space="preserve">
+    <value>Il file originale è stato spostato o eliminato dopo la conversione.</value>
+  </data>
+  <data name="State_Unreadable" xml:space="preserve">
+    <value>Non leggibile</value>
+  </data>
+  <data name="State_Ready" xml:space="preserve">
+    <value>Pronto</value>
+  </data>
+  <data name="State_PathError" xml:space="preserve">
+    <value>Errore percorso</value>
+  </data>
+  <data name="State_Exists" xml:space="preserve">
+    <value>Già convertito</value>
+  </data>
+  <data name="State_Exists_Tip" xml:space="preserve">
+    <value>{0} — verrà saltato (vedi &quot;Se il file esiste già&quot;).</value>
+  </data>
+  <data name="State_SameFormat" xml:space="preserve">
+    <value>Stesso formato</value>
+  </data>
+  <data name="State_SameFormat_Tip" xml:space="preserve">
+    <value>Il file è già {0}: verrebbe solo ricompresso.</value>
+  </data>
+  <data name="State_Mismatch" xml:space="preserve">
+    <value>Estensione errata</value>
+  </data>
+  <data name="State_ToConvert" xml:space="preserve">
+    <value>Da convertire</value>
+  </data>
+  <data name="Output_Overwrites" xml:space="preserve">
+    <value>  (sovrascrive)</value>
+  </data>
+  <data name="Outcome_Converted" xml:space="preserve">
+    <value>✓ {0}  ({1})</value>
+  </data>
+  <data name="Outcome_Skipped" xml:space="preserve">
+    <value>Saltato: {0}</value>
+  </data>
+  <data name="Outcome_Failed" xml:space="preserve">
+    <value>Errore: {0}</value>
+  </data>
+  <data name="Outcome_Cancelled" xml:space="preserve">
+    <value>Annullato</value>
+  </data>
+  <data name="Error_Open" xml:space="preserve">
+    <value>Impossibile aprire {0}:
+{1}</value>
+  </data>
+  <data name="Explorer_Title" xml:space="preserve">
+    <value>Esplora risorse</value>
+  </data>
+  <data name="Error_Codecs" xml:space="preserve">
+    <value>Impossibile caricare i codec immagine inclusi (Magick.NET). Reinstalla o ricompila l&apos;applicazione.</value>
+  </data>
+  <data name="Error_Unexpected" xml:space="preserve">
+    <value>Si è verificato un errore imprevisto:
+
+{0}</value>
+  </data>
+  <data name="Language_Title" xml:space="preserve">
+    <value>Lingua</value>
+  </data>
+</root>

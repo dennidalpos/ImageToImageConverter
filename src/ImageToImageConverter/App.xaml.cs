@@ -1,6 +1,8 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Threading;
 using ImageToImageConverter.Core.Formats;
+using ImageToImageConverter.Core.Settings;
+using ImageToImageConverter.Localization;
 using ImageToImageConverter.Services;
 using ImageToImageConverter.ViewModels;
 
@@ -13,16 +15,19 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
+        var settings = SettingsStore.Load();
+        Loc.Instance.Apply(settings.Language);
+
         if (!FormatRegistry.Readable.Any())
         {
             MessageBox.Show(
-                "Impossibile caricare i codec immagine inclusi (Magick.NET). Reinstalla o ricompila l'applicazione.",
+                Loc.Get("Error_Codecs"),
                 "ImageToImageConverter", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;
         }
 
-        var viewModel = new MainViewModel(new DialogService());
+        var viewModel = new MainViewModel(new DialogService(), settings);
         var window = new MainWindow(viewModel);
         MainWindow = window;
         window.Show();
@@ -36,7 +41,7 @@ public partial class App : Application
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         MessageBox.Show(
-            "Si è verificato un errore imprevisto:\n\n" + e.Exception.Message,
+            Loc.Format("Error_Unexpected", e.Exception.Message),
             "ImageToImageConverter", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }

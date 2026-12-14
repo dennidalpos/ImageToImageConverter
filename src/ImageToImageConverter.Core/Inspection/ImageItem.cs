@@ -1,3 +1,5 @@
+using ImageToImageConverter.Core.Localization;
+
 namespace ImageToImageConverter.Core.Inspection;
 
 /// <summary>Risultato intrinseco dell'analisi di un file (indipendente dalle opzioni di conversione).</summary>
@@ -46,8 +48,10 @@ public sealed class ImageItem
     /// <summary>Id del formato reale (da magic bytes o, in mancanza, dal decoder).</summary>
     public string? DetectedFormatId { get; set; }
 
-    /// <summary>Descrizione leggibile del formato reale.</summary>
-    public string DetectedFormat { get; set; } = "-";
+    /// <summary>Descrizione leggibile del formato reale (risolta nella lingua corrente).</summary>
+    public LocalizedText DetectedFormatText { get; set; } = LocalizedText.Raw("-");
+
+    public string DetectedFormat => DetectedFormatText.ToString();
 
     /// <summary>Id del formato atteso dall'estensione.</summary>
     public string? ExtensionFormatId { get; set; }
@@ -62,8 +66,10 @@ public sealed class ImageItem
 
     public InspectionResult Result { get; set; }
 
-    /// <summary>Dettaglio leggibile (motivo dell'errore, avviso estensione, ecc.).</summary>
-    public string Details { get; set; } = string.Empty;
+    /// <summary>Dettaglio leggibile (motivo dell'errore, avviso estensione, ecc.), risolto nella lingua corrente.</summary>
+    public LocalizedText DetailsText { get; set; } = LocalizedText.Empty;
+
+    public string Details => DetailsText.ToString();
 
     public bool IsReadable => Result != InspectionResult.Unreadable;
 

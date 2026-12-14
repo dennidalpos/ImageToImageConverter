@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:ImageToImageConverter.ViewModels"
+        xmlns:l="clr-namespace:ImageToImageConverter.Localization"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         Title="ImageToImageConverter"
@@ -113,37 +114,37 @@
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE91B;" FontSize="22" Margin="0,0,10,0"
                                Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                     <StackPanel>
-                        <TextBlock Text="Convertitore immagini" FontSize="16" FontWeight="SemiBold" />
-                        <TextBlock Text="Qualsiasi formato → qualsiasi formato, a lotti o singoli file" FontSize="12"
+                        <TextBlock Text="{l:Tr App_Title}" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="{l:Tr App_Subtitle}" FontSize="12"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                 </StackPanel>
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource ToolbarButton}" Command="{Binding AddFilesCommand}"
-                        ToolTip="Aggiungi uno o più file (Ctrl+O)">
+                        ToolTip="{l:Tr AddFiles_Tip}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE8E5;" Margin="0,0,8,0" />
-                        <TextBlock Text="Aggiungi file…" />
+                        <TextBlock Text="{l:Tr AddFiles}" />
                     </StackPanel>
                 </Button>
                 <Button DockPanel.Dock="Left" Style="{StaticResource ToolbarButton}" Command="{Binding AddFoldersCommand}"
-                        ToolTip="Aggiungi una o più cartelle (Ctrl+Maiusc+O)">
+                        ToolTip="{l:Tr AddFolders_Tip}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" Margin="0,0,8,0" />
-                        <TextBlock Text="Aggiungi cartella…" />
+                        <TextBlock Text="{l:Tr AddFolders}" />
                     </StackPanel>
                 </Button>
-                <CheckBox DockPanel.Dock="Left" Content="Includi sottocartelle" IsChecked="{Binding IncludeSubfolders}"
+                <CheckBox DockPanel.Dock="Left" Content="{l:Tr IncludeSubfolders}" IsChecked="{Binding IncludeSubfolders}"
                           IsEnabled="{Binding IsIdle}" VerticalAlignment="Center" Margin="8,0,12,0" />
-                <CheckBox DockPanel.Dock="Left" Content="Verifica approfondita" IsChecked="{Binding DeepCheck}"
+                <CheckBox DockPanel.Dock="Left" Content="{l:Tr DeepCheck}" IsChecked="{Binding DeepCheck}"
                           IsEnabled="{Binding IsIdle}" VerticalAlignment="Center"
-                          ToolTip="Decodifica completamente ogni file durante l'analisi per scoprire i file danneggiati (più lento)." />
+                          ToolTip="{l:Tr DeepCheck_Tip}" />
 
                 <Button DockPanel.Dock="Right" Style="{StaticResource ToolbarButton}" Margin="0" Command="{Binding ClearCommand}"
-                        ToolTip="Svuota l'elenco (i file non vengono toccati)">
+                        ToolTip="{l:Tr Clear_Tip}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" Margin="0,0,8,0" />
-                        <TextBlock Text="Svuota elenco" />
+                        <TextBlock Text="{l:Tr Clear}" />
                     </StackPanel>
                 </Button>
             </DockPanel>
@@ -169,11 +170,11 @@
                         Visibility="{Binding BannerText, Converter={StaticResource NullToVisibility}}">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Command="{Binding CloseBannerCommand}" Padding="6,2" Margin="8,0,0,0"
-                                VerticalAlignment="Top" ToolTip="Chiudi">
+                                VerticalAlignment="Top" ToolTip="{l:Tr Close}">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="10" />
                         </Button>
                         <Button DockPanel.Dock="Right" Command="{Binding OpenOutputFolderCommand}" Padding="10,2" Margin="8,0,0,0"
-                                VerticalAlignment="Top" Content="Apri destinazione"
+                                VerticalAlignment="Top" Content="{l:Tr OpenDestination}"
                                 Visibility="{Binding CanOpenOutput, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock Text="{Binding BannerText}" TextWrapping="Wrap" VerticalAlignment="Center" />
                     </DockPanel>
@@ -182,17 +183,17 @@
                 <DockPanel Grid.Row="1" Margin="0,0,0,8" Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibility}}">
                     <ComboBox DockPanel.Dock="Left" Width="190" Margin="0,0,8,0" ItemsSource="{Binding Filters}"
                               DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Filter}"
-                              ToolTip="Filtra l'elenco" />
+                              ToolTip="{l:Tr Filter_Tip}" />
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <TextBlock Text="Spunta:" VerticalAlignment="Center" Margin="8,0,6,0"
+                        <TextBlock Text="{l:Tr Check_Label}" VerticalAlignment="Center" Margin="8,0,6,0"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        <Button Content="Da convertire" Command="{Binding CheckToConvertCommand}" Padding="10,4" Margin="0,0,4,0"
-                                ToolTip="Spunta solo i file pronti (esclusi già convertiti e stesso formato)" />
-                        <Button Content="Tutti" Command="{Binding CheckAllCommand}" Padding="10,4" Margin="0,0,4,0" />
-                        <Button Content="Nessuno" Command="{Binding CheckNoneCommand}" Padding="10,4" />
+                        <Button Content="{l:Tr Check_ToConvert}" Command="{Binding CheckToConvertCommand}" Padding="10,4" Margin="0,0,4,0"
+                                ToolTip="{l:Tr Check_ToConvert_Tip}" />
+                        <Button Content="{l:Tr Check_All}" Command="{Binding CheckAllCommand}" Padding="10,4" Margin="0,0,4,0" />
+                        <Button Content="{l:Tr Check_None}" Command="{Binding CheckNoneCommand}" Padding="10,4" />
                     </StackPanel>
                     <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="Cerca per nome, cartella o formato (Ctrl+F)" VerticalContentAlignment="Center" />
+                             ToolTip="{l:Tr Search_Tip}" VerticalContentAlignment="Center" />
                 </DockPanel>
 
                 <!-- Stato vuoto / area di rilascio -->
@@ -203,22 +204,22 @@
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE898;" FontSize="48" HorizontalAlignment="Center"
                                    Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                        <TextBlock Text="Trascina qui immagini o cartelle" FontSize="20" FontWeight="SemiBold"
+                        <TextBlock Text="{l:Tr Empty_Title}" FontSize="20" FontWeight="SemiBold"
                                    HorizontalAlignment="Center" Margin="0,12,0,6" />
                         <TextBlock TextWrapping="Wrap" TextAlignment="Center"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                   Text="HEIC, JPEG, PNG, WebP, AVIF, JPEG XL, TIFF, GIF, BMP, ICO, PSD, SVG e RAW delle fotocamere. Ogni file viene analizzato prima della conversione." />
+                                   Text="{l:Tr Empty_Body}" />
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
                             <Button Command="{Binding AddFilesCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="14,8" Margin="0,0,8,0">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource Icon}" Text="&#xE8E5;" Margin="0,0,8,0" />
-                                    <TextBlock Text="Scegli file" />
+                                    <TextBlock Text="{l:Tr Empty_PickFiles}" />
                                 </StackPanel>
                             </Button>
                             <Button Command="{Binding AddFoldersCommand}" Padding="14,8">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" Margin="0,0,8,0" />
-                                    <TextBlock Text="Scegli cartella" />
+                                    <TextBlock Text="{l:Tr Empty_PickFolder}" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -241,10 +242,10 @@
                     </DataGrid.InputBindings>
                     <DataGrid.ContextMenu>
                         <ContextMenu>
-                            <MenuItem Header="Apri" Command="{Binding OpenItemCommand}" />
-                            <MenuItem Header="Mostra in Esplora risorse" Command="{Binding ShowItemInExplorerCommand}" />
+                            <MenuItem Header="{l:Tr Menu_Open}" Command="{Binding OpenItemCommand}" />
+                            <MenuItem Header="{l:Tr Menu_ShowInExplorer}" Command="{Binding ShowItemInExplorerCommand}" />
                             <Separator />
-                            <MenuItem Header="Rimuovi dall'elenco" Command="{Binding RemoveItemsCommand}" InputGestureText="Canc"
+                            <MenuItem Header="{l:Tr Menu_Remove}" Command="{Binding RemoveItemsCommand}" InputGestureText="{l:Tr Menu_Remove_Key}"
                                       CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                         </ContextMenu>
                     </DataGrid.ContextMenu>
@@ -254,16 +255,16 @@
                                 <DataTemplate>
                                     <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}"
                                               IsEnabled="{Binding CanConvert}" HorizontalAlignment="Center" MinWidth="0"
-                                              ToolTip="Includi nella conversione" />
+                                              ToolTip="{l:Tr Include_Tip}" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Nome" Binding="{Binding FileName}" Width="1.6*" MinWidth="140" IsReadOnly="True" />
-                        <DataGridTextColumn Header="Cartella" Binding="{Binding RelativeFolder}" Width="*" MinWidth="70" IsReadOnly="True" />
-                        <DataGridTextColumn Header="Formato" Binding="{Binding Format}" Width="95" IsReadOnly="True" />
-                        <DataGridTextColumn Header="Risoluzione" Binding="{Binding Resolution}" Width="105" IsReadOnly="True" />
-                        <DataGridTextColumn Header="Dimensione" Binding="{Binding SizeText}" SortMemberPath="SizeBytes" Width="90" IsReadOnly="True" />
-                        <DataGridTemplateColumn Header="Stato" Width="140" SortMemberPath="State">
+                        <DataGridTextColumn Header="{l:Tr Col_Name}" Binding="{Binding FileName}" Width="1.6*" MinWidth="140" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{l:Tr Col_Folder}" Binding="{Binding RelativeFolder}" Width="*" MinWidth="70" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{l:Tr Col_Format}" Binding="{Binding Format}" Width="95" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{l:Tr Col_Resolution}" Binding="{Binding Resolution}" Width="105" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{l:Tr Col_Size}" Binding="{Binding SizeText}" SortMemberPath="SizeBytes" Width="90" IsReadOnly="True" />
+                        <DataGridTemplateColumn Header="{l:Tr Col_State}" Width="140" SortMemberPath="State">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource StateChip}" ToolTip="{Binding StateTooltip}">
@@ -272,8 +273,8 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Uscita prevista" Binding="{Binding PlannedOutput}" Width="1.3*" MinWidth="110" IsReadOnly="True" />
-                        <DataGridTemplateColumn Header="Esito" Width="1.3*" MinWidth="90" SortMemberPath="Outcome">
+                        <DataGridTextColumn Header="{l:Tr Col_Output}" Binding="{Binding PlannedOutput}" Width="1.3*" MinWidth="110" IsReadOnly="True" />
+                        <DataGridTemplateColumn Header="{l:Tr Col_Outcome}" Width="1.3*" MinWidth="90" SortMemberPath="Outcome">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Style="{StaticResource OutcomeText}" Text="{Binding OutcomeText}" ToolTip="{Binding OutcomeText}" />
@@ -294,7 +295,7 @@
                     <!-- Anteprima -->
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Anteprima" />
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Preview_Title}" />
                             <Grid Height="220">
                                 <Border CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}" />
                                 <Image Source="{Binding Preview}" Stretch="Uniform" Margin="6" RenderOptions.BitmapScalingMode="HighQuality" />
@@ -303,7 +304,7 @@
                                 <TextBlock Text="{Binding PreviewError}" TextWrapping="Wrap" TextAlignment="Center"
                                            VerticalAlignment="Center" Margin="16"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <TextBlock Text="Seleziona un file per vederne l'anteprima" TextAlignment="Center" VerticalAlignment="Center"
+                                <TextBlock Text="{l:Tr Preview_Empty}" TextAlignment="Center" VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                            Visibility="{Binding HasSelection, Converter={StaticResource InverseBoolToVisibility}}" />
                             </Grid>
@@ -315,19 +316,19 @@
                     <!-- Formato -->
                     <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Formato di uscita" />
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Output_Title}" />
                             <ComboBox ItemsSource="{Binding WritableFormats}" SelectedItem="{Binding TargetFormat}"
                                       DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
                             <TextBlock Style="{StaticResource Hint}" Text="{Binding FormatNote}" />
                             <StackPanel Visibility="{Binding ShowQuality, Converter={StaticResource BoolToVisibility}}">
                                 <DockPanel Margin="0,10,0,0">
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding Quality}" FontWeight="SemiBold" Width="28" TextAlignment="Right" />
-                                    <TextBlock Text="Qualità" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Text="{l:Tr Quality}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 </DockPanel>
                                 <Slider Minimum="1" Maximum="100" Value="{Binding Quality}" IsSnapToTickEnabled="True"
                                         TickFrequency="1" SmallChange="1" LargeChange="5" IsEnabled="{Binding QualityEnabled}" />
                             </StackPanel>
-                            <CheckBox Content="Senza perdita (lossless)" IsChecked="{Binding Lossless}" Margin="0,6,0,0"
+                            <CheckBox Content="{l:Tr Lossless}" IsChecked="{Binding Lossless}" Margin="0,6,0,0"
                                       Visibility="{Binding ShowLossless, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                     </Border>
@@ -335,12 +336,12 @@
                     <!-- Ridimensiona -->
                     <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Ridimensiona" />
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Resize_Title}" />
                             <ComboBox ItemsSource="{Binding ResizeModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                                       SelectedValue="{Binding ResizeMode}" HorizontalAlignment="Stretch" />
                             <DockPanel Margin="0,8,0,0" Visibility="{Binding IsResizeLongest, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock DockPanel.Dock="Right" Text="px" VerticalAlignment="Center" Margin="6,0,0,0" />
-                                <TextBox Text="{Binding ResizeLongestSide, UpdateSourceTrigger=PropertyChanged}" ToolTip="Lato più lungo, in pixel" />
+                                <TextBox Text="{Binding ResizeLongestSide, UpdateSourceTrigger=PropertyChanged}" ToolTip="{l:Tr Resize_Longest_Tip}" />
                             </DockPanel>
                             <DockPanel Margin="0,8,0,0" Visibility="{Binding IsResizePercent, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding ResizePercentage, StringFormat={}{0} %}" Width="44"
@@ -354,12 +355,12 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox Grid.Column="0" Text="{Binding ResizeBoxWidth, UpdateSourceTrigger=PropertyChanged}" ToolTip="Larghezza massima" />
+                                <TextBox Grid.Column="0" Text="{Binding ResizeBoxWidth, UpdateSourceTrigger=PropertyChanged}" ToolTip="{l:Tr Resize_MaxWidth}" />
                                 <TextBlock Grid.Column="1" Text="×" VerticalAlignment="Center" Margin="8,0" />
-                                <TextBox Grid.Column="2" Text="{Binding ResizeBoxHeight, UpdateSourceTrigger=PropertyChanged}" ToolTip="Altezza massima" />
+                                <TextBox Grid.Column="2" Text="{Binding ResizeBoxHeight, UpdateSourceTrigger=PropertyChanged}" ToolTip="{l:Tr Resize_MaxHeight}" />
                                 <TextBlock Grid.Column="3" Text="px" VerticalAlignment="Center" Margin="6,0,0,0" />
                             </Grid>
-                            <TextBlock Style="{StaticResource Hint}" Text="Le proporzioni sono sempre mantenute e le immagini più piccole non vengono ingrandite."
+                            <TextBlock Style="{StaticResource Hint}" Text="{l:Tr Resize_Hint}"
                                        Visibility="{Binding IsResizing, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                     </Border>
@@ -367,47 +368,47 @@
                     <!-- Metadati -->
                     <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Metadati e colori" />
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Metadata_Title}" />
                             <ComboBox ItemsSource="{Binding MetadataModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                                       SelectedValue="{Binding MetadataMode}" HorizontalAlignment="Stretch" />
-                            <CheckBox Content="Converti i colori in sRGB" IsChecked="{Binding ConvertToSrgb}" Margin="0,8,0,0"
-                                      ToolTip="Evita colori spenti su foto Display P3 (iPhone) o Adobe RGB visualizzate su schermi standard." />
-                            <CheckBox Content="Mantieni le date del file originale" IsChecked="{Binding PreserveFileDates}" Margin="0,4,0,0" />
+                            <CheckBox Content="{l:Tr Srgb}" IsChecked="{Binding ConvertToSrgb}" Margin="0,8,0,0"
+                                      ToolTip="{l:Tr Srgb_Tip}" />
+                            <CheckBox Content="{l:Tr KeepDates}" IsChecked="{Binding PreserveFileDates}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
 
                     <!-- Destinazione -->
                     <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Destinazione e nomi" />
-                            <RadioButton Content="Accanto al file originale" GroupName="dest"
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Destination_Title}" />
+                            <RadioButton Content="{l:Tr Dest_NextTo}" GroupName="dest"
                                          IsChecked="{Binding UseOutputFolder, Converter={StaticResource InverseBool}}" />
-                            <RadioButton Content="In una cartella, mantenendo le sottocartelle" GroupName="dest" Margin="0,4,0,0"
+                            <RadioButton Content="{l:Tr Dest_Folder}" GroupName="dest" Margin="0,4,0,0"
                                          IsChecked="{Binding UseOutputFolder}" />
                             <DockPanel Margin="0,8,0,0" IsEnabled="{Binding UseOutputFolder}">
-                                <Button DockPanel.Dock="Right" Content="Sfoglia…" Command="{Binding BrowseOutputFolderCommand}" Margin="6,0,0,0" />
-                                <TextBox Text="{Binding OutputFolder, UpdateSourceTrigger=LostFocus}" ToolTip="Cartella di destinazione" />
+                                <Button DockPanel.Dock="Right" Content="{l:Tr Browse}" Command="{Binding BrowseOutputFolderCommand}" Margin="6,0,0,0" />
+                                <TextBox Text="{Binding OutputFolder, UpdateSourceTrigger=LostFocus}" ToolTip="{l:Tr Dest_Folder_Tip}" />
                             </DockPanel>
 
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="Nome dei file" />
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Tr FileNames}" />
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Command="{Binding ResetNamePatternCommand}" Margin="6,0,0,0" Padding="8,5"
-                                        ToolTip="Ripristina {name}">
+                                        ToolTip="{l:Tr ResetPattern_Tip}">
                                     <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" />
                                 </Button>
                                 <TextBox Text="{Binding NamePattern, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" />
                             </DockPanel>
                             <WrapPanel Margin="0,6,0,0">
-                                <Button Content="{}{name}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{name}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="Nome originale" />
-                                <Button Content="{}{taken}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{taken}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="Data di scatto" />
-                                <Button Content="{}{date}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{date}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="Data odierna" />
-                                <Button Content="{}{n}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{n}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="Contatore" />
-                                <Button Content="{}{w}x{h}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{w}x{h}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="Dimensioni originali" />
-                                <Button Content="{}{ext}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{ext}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="Estensione originale" />
+                                <Button Content="{}{name}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{name}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="{l:Tr Tok_Name_Tip}" />
+                                <Button Content="{}{taken}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{taken}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="{l:Tr Tok_Taken_Tip}" />
+                                <Button Content="{}{date}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{date}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="{l:Tr Tok_Date_Tip}" />
+                                <Button Content="{}{n}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{n}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="{l:Tr Tok_Counter_Tip}" />
+                                <Button Content="{}{w}x{h}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{w}x{h}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="{l:Tr Tok_Size_Tip}" />
+                                <Button Content="{}{ext}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{ext}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="{l:Tr Tok_Ext_Tip}" />
                             </WrapPanel>
                             <TextBlock Style="{StaticResource Hint}" Text="{Binding NamePreview}" FontWeight="SemiBold" />
 
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="Se il file esiste già" />
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Tr Conflict_Label}" />
                             <ComboBox ItemsSource="{Binding ConflictPolicies}" DisplayMemberPath="Label" SelectedValuePath="Value"
                                       SelectedValue="{Binding ConflictPolicy}" HorizontalAlignment="Stretch" />
                         </StackPanel>
@@ -416,7 +417,7 @@
                     <!-- Originali -->
                     <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="File originali" />
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Originals_Title}" />
                             <ComboBox ItemsSource="{Binding OriginalsModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                                       SelectedValue="{Binding OriginalsMode}" HorizontalAlignment="Stretch" />
                             <Border Margin="0,8,0,0" Padding="10,6" CornerRadius="6" BorderThickness="1"
@@ -431,14 +432,27 @@
                     <!-- Prestazioni -->
                     <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Prestazioni" />
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Performance_Title}" />
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding MaxParallelism}" FontWeight="SemiBold" Width="28" TextAlignment="Right" />
-                                <TextBlock Text="File convertiti in parallelo" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{l:Tr Parallel_Label}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             </DockPanel>
                             <Slider Minimum="1" Maximum="{Binding MaxParallelismLimit}" Value="{Binding MaxParallelism}"
                                     IsSnapToTickEnabled="True" TickFrequency="1" />
-                            <TextBlock Style="{StaticResource Hint}" Text="Valori alti velocizzano i lotti ma usano più memoria (attenzione con RAW e immagini molto grandi)." />
+                            <TextBlock Style="{StaticResource Hint}" Text="{l:Tr Parallel_Hint}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Lingua -->
+                    <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE774;" Margin="0,0,8,0" />
+                                <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Language_Title}" Margin="0" />
+                            </StackPanel>
+                            <ComboBox ItemsSource="{Binding Languages}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                      SelectedValue="{Binding Language}" HorizontalAlignment="Stretch"
+                                      AutomationProperties.Name="{l:Tr Language_Tip}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -463,21 +477,21 @@
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal">
-                    <Button Command="{Binding ExportReportCommand}" Margin="0,0,8,0" Padding="12,7" ToolTip="Esporta analisi ed esiti in CSV">
+                    <Button Command="{Binding ExportReportCommand}" Margin="0,0,8,0" Padding="12,7" ToolTip="{l:Tr Report_Tip}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE9F9;" Margin="0,0,8,0" />
-                            <TextBlock Text="Report CSV" />
+                            <TextBlock Text="{l:Tr Report}" />
                         </StackPanel>
                     </Button>
                     <Button Command="{Binding CancelCommand}" Margin="0,0,8,0" Padding="12,7"
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" Margin="0,0,8,0" />
-                            <TextBlock Text="Annulla" />
+                            <TextBlock Text="{l:Tr Cancel}" />
                         </StackPanel>
                     </Button>
                     <Button Command="{Binding ConvertCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="18,7" MinWidth="160"
-                            ToolTip="Converti i file spuntati (Ctrl+Invio)">
+                            ToolTip="{l:Tr Convert_Tip}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" Margin="0,0,8,0" />
                             <TextBlock Text="{Binding ConvertButtonText}" FontWeight="SemiBold" />

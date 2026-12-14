@@ -1,8 +1,9 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using ImageToImageConverter.Localization;
 using ImageToImageConverter.ViewModels;
 
 namespace ImageToImageConverter;
@@ -54,7 +55,7 @@ public partial class MainWindow : Window
     {
         if (_viewModel.IsBusy)
         {
-            var answer = MessageBox.Show(this, "È in corso un'operazione. Vuoi interromperla e chiudere?", "ImageToImageConverter",
+            var answer = MessageBox.Show(this, Loc.Get("Confirm_CloseBusy"), "ImageToImageConverter",
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
             if (answer != MessageBoxResult.Yes)
             {

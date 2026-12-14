@@ -4,6 +4,7 @@ using ImageToImageConverter.Core.Conversion;
 using ImageToImageConverter.Core.Formats;
 using ImageToImageConverter.Core.Inspection;
 using ImageToImageConverter.Core.Planning;
+using ImageToImageConverter.Localization;
 
 namespace ImageToImageConverter.ViewModels;
 
@@ -31,6 +32,7 @@ public sealed partial class ItemViewModel : ObservableObject
 {
     private readonly Action _onCheckedChanged;
     private bool _automaticChange;
+    private ConversionOutcome? _lastOutcome;
 
     public ItemViewModel(ImageItem item, Action onCheckedChanged)
     {
@@ -113,21 +115,21 @@ public sealed partial class ItemViewModel : ObservableObject
     {
         if (OriginalRemoved)
         {
-            Apply(ItemState.Removed, "Originale rimosso", "Il file originale è stato spostato o eliminato dopo la conversione.", false, false);
+            Apply(ItemState.Removed, Loc.Get("State_Removed"), Loc.Get("State_Removed_Tip"), false, false);
             PlannedOutput = OutputPath != null ? Path.GetFileName(OutputPath) : "—";
             return;
         }
 
         if (!Item.IsReadable)
         {
-            Apply(ItemState.Unreadable, "Non leggibile", Item.Details, false, false);
+            Apply(ItemState.Unreadable, Loc.Get("State_Unreadable"), Item.Details, false, false);
             PlannedOutput = "—";
             return;
         }
 
         if (target == null)
         {
-            Apply(ItemState.Ready, "Pronto", Item.Details, true, true);
+            Apply(ItemState.Ready, Loc.Get("State_Ready"), Item.Details, true, true);
             PlannedOutput = "—";
             return;
         }
@@ -139,13 +141,13 @@ public sealed partial class ItemViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Apply(ItemState.Unreadable, "Errore percorso", ex.Message, false, false);
+            Apply(ItemState.Unreadable, Loc.Get("State_PathError"), ex.Message, false, false);
             PlannedOutput = "—";
             return;
         }
 
         PlannedOutput = plan.OutputPath != null
-            ? Path.GetFileName(plan.OutputPath) + (plan.WillOverwrite ? "  (sovrascrive)" : string.Empty)
+            ? Path.GetFileName(plan.OutputPath) + (plan.WillOverwrite ? Loc.Get("Output_Overwrites") : string.Empty)
             : "—";
 
         // Un file con estensione errata va convertito anche se il contenuto è già nel formato scelto:
@@ -157,19 +159,19 @@ public sealed partial class ItemViewModel : ObservableObject
 
         if (plan.IsSkipped)
         {
-            Apply(ItemState.AlreadyExists, "Già convertito", (plan.SkipReason ?? string.Empty) + " — verrà saltato (vedi \"Se il file esiste\").", true, false);
+            Apply(ItemState.AlreadyExists, Loc.Get("State_Exists"), Loc.Format("State_Exists_Tip", plan.SkipReason), true, false);
         }
         else if (sameFormat)
         {
-            Apply(ItemState.SameFormat, "Stesso formato", "Il file è già " + target.DisplayName + ": verrebbe solo ricompresso.", true, false);
+            Apply(ItemState.SameFormat, Loc.Get("State_SameFormat"), Loc.Format("State_SameFormat_Tip", target.DisplayName), true, false);
         }
         else if (Item.Result == InspectionResult.ExtensionMismatch)
         {
-            Apply(ItemState.Mismatch, "Estensione errata", Item.Details, true, true);
+            Apply(ItemState.Mismatch, Loc.Get("State_Mismatch"), Item.Details, true, true);
         }
         else
         {
-            Apply(ItemState.Ready, "Da convertire", Item.Details, true, true);
+            Apply(ItemState.Ready, Loc.Get("State_ToConvert"), Item.Details, true, true);
         }
     }
 
@@ -198,13 +200,8 @@ public sealed partial class ItemViewModel : ObservableObject
             OutcomeStatus.Failed => OutcomeKind.Failed,
             _ => OutcomeKind.Cancelled,
         };
-        OutcomeText = outcome.Status switch
-        {
-            OutcomeStatus.Converted => "✓ " + outcome.Message + "  (" + Formatting.Bytes(outcome.OutputBytes) + ")",
-            OutcomeStatus.Skipped => "Saltato: " + outcome.Message,
-            OutcomeStatus.Failed => "Errore: " + outcome.Message,
-            _ => "Annullato",
-        };
+        _lastOutcome = outcome;
+        OutcomeText = BuildOutcomeText(outcome);
         OutputPath = outcome.OutputPath;
         if (outcome.OriginalRemoved)
         {
@@ -216,6 +213,23 @@ public sealed partial class ItemViewModel : ObservableObject
             UserTouched = false;
         }
     }
+
+    /// <summary>Rebuilds the outcome text in the current language.</summary>
+    public void RefreshLanguage()
+    {
+        if (_lastOutcome != null)
+        {
+            OutcomeText = BuildOutcomeText(_lastOutcome);
+        }
+    }
+
+    private static string BuildOutcomeText(ConversionOutcome outcome) => outcome.Status switch
+    {
+        OutcomeStatus.Converted => Loc.Format("Outcome_Converted", outcome.Message, Formatting.Bytes(outcome.OutputBytes)),
+        OutcomeStatus.Skipped => Loc.Format("Outcome_Skipped", outcome.Message),
+        OutcomeStatus.Failed => Loc.Format("Outcome_Failed", outcome.Message),
+        _ => Loc.Get("Outcome_Cancelled"),
+    };
 
     public bool MatchesSearch(string? search) =>
         string.IsNullOrWhiteSpace(search)

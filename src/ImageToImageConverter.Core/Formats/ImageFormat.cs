@@ -1,15 +1,17 @@
+using System.ComponentModel;
 using ImageMagick;
+using ImageToImageConverter.Core.Localization;
 
 namespace ImageToImageConverter.Core.Formats;
 
 /// <summary>
 /// Descrive un formato immagine gestito dall'applicazione.
 /// </summary>
-public sealed class ImageFormat
+public sealed class ImageFormat : INotifyPropertyChanged
 {
     public ImageFormat(
         string id,
-        string displayName,
+        LocalizedText displayName,
         MagickFormat magickFormat,
         string[] extensions,
         bool supportsQuality = false,
@@ -18,10 +20,10 @@ public sealed class ImageFormat
         bool supportsAnimation = false,
         bool readOnly = false,
         int defaultQuality = 90,
-        string? note = null)
+        LocalizedText? note = null)
     {
         Id = id;
-        DisplayName = displayName;
+        _displayName = displayName;
         MagickFormat = magickFormat;
         Extensions = extensions;
         SupportsQuality = supportsQuality;
@@ -30,13 +32,21 @@ public sealed class ImageFormat
         SupportsAnimation = supportsAnimation;
         ReadOnly = readOnly;
         DefaultQuality = defaultQuality;
-        Note = note;
+        _note = note;
     }
 
     /// <summary>Identificativo stabile (usato nelle impostazioni salvate).</summary>
     public string Id { get; }
 
-    public string DisplayName { get; }
+    private readonly LocalizedText _displayName;
+    private readonly LocalizedText? _note;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string DisplayName => _displayName.ToString();
+
+    /// <summary>Display name resolved when shown, for messages that must follow a language change.</summary>
+    public LocalizedText DisplayNameText => _displayName;
 
     public MagickFormat MagickFormat { get; }
 
@@ -59,7 +69,7 @@ public sealed class ImageFormat
     public int DefaultQuality { get; }
 
     /// <summary>Breve nota mostrata nell'interfaccia.</summary>
-    public string? Note { get; }
+    public string? Note => _note?.ToString();
 
     /// <summary>Il codec incluso è in grado di leggere il formato.</summary>
     public bool CanRead { get; internal set; }
@@ -70,4 +80,12 @@ public sealed class ImageFormat
     public string Label => DisplayName + " (" + PrimaryExtension + ")";
 
     public override string ToString() => Label;
+
+    /// <summary>Tells bound views that the localized texts changed.</summary>
+    public void NotifyLanguageChanged()
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DisplayName)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Note)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Label)));
+    }
 }

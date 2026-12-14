@@ -1,4 +1,5 @@
 using ImageMagick;
+using ImageToImageConverter.Core.Localization;
 
 namespace ImageToImageConverter.Core.Formats;
 
@@ -60,48 +61,59 @@ public static class FormatRegistry
     {
         var readable = Readable.ToList();
         string allPatterns = string.Join(";", readable.SelectMany(f => f.Extensions).Select(e => "*" + e));
-        var parts = new List<string> { "Tutte le immagini supportate|" + allPatterns };
+        var parts = new List<string> { CoreText.Get("Filter_AllSupported") + "|" + allPatterns };
         foreach (var f in readable)
         {
             string patterns = string.Join(";", f.Extensions.Select(e => "*" + e));
             parts.Add(f.DisplayName + " (" + string.Join(", ", f.Extensions) + ")|" + patterns);
         }
-        parts.Add("Tutti i file|*.*");
+        parts.Add(CoreText.Get("Filter_AllFiles") + "|*.*");
         return string.Join("|", parts);
+    }
+
+    /// <summary>Raises change notifications for the localized names and notes of every format.</summary>
+    public static void NotifyLanguageChanged()
+    {
+        foreach (var f in All)
+        {
+            f.NotifyLanguageChanged();
+        }
     }
 
     private static IReadOnlyList<ImageFormat> Build()
     {
+        static LocalizedText T(string key) => LocalizedText.Of(key);
+
         var list = new List<ImageFormat>
         {
             new("jpeg", "JPEG", MagickFormat.Jpeg, [".jpg", ".jpeg", ".jpe", ".jfif"],
-                supportsQuality: true, defaultQuality: 90, note: "Compatibilità universale, senza trasparenza."),
+                supportsQuality: true, defaultQuality: 90, note: T("Format_Jpeg_Note")),
             new("png", "PNG", MagickFormat.Png, [".png"],
-                supportsAlpha: true, note: "Senza perdita, con trasparenza."),
+                supportsAlpha: true, note: T("Format_Png_Note")),
             new("webp", "WebP", MagickFormat.WebP, [".webp"],
                 supportsQuality: true, supportsLossless: true, supportsAlpha: true, supportsAnimation: true, defaultQuality: 85,
-                note: "Leggero, ideale per il web. Supporta animazioni."),
+                note: T("Format_Webp_Note")),
             new("avif", "AVIF", MagickFormat.Avif, [".avif"],
                 supportsQuality: true, supportsLossless: true, supportsAlpha: true, defaultQuality: 70,
-                note: "Compressione molto efficiente (codifica lenta)."),
+                note: T("Format_Avif_Note")),
             new("jxl", "JPEG XL", MagickFormat.Jxl, [".jxl"],
                 supportsQuality: true, supportsLossless: true, supportsAlpha: true, defaultQuality: 90,
-                note: "Formato moderno di nuova generazione."),
+                note: T("Format_Jxl_Note")),
             new("heic", "HEIC / HEIF", MagickFormat.Heic, [".heic", ".heif", ".hif"],
-                supportsQuality: true, supportsAlpha: true, defaultQuality: 85, note: "Foto iPhone e fotocamere moderne."),
+                supportsQuality: true, supportsAlpha: true, defaultQuality: 85, note: T("Format_Heic_Note")),
             new("tiff", "TIFF", MagickFormat.Tiff, [".tiff", ".tif"],
-                supportsAlpha: true, note: "Senza perdita, per archiviazione e stampa."),
-            new("bmp", "BMP", MagickFormat.Bmp, [".bmp", ".dib"], note: "Bitmap Windows non compressa."),
+                supportsAlpha: true, note: T("Format_Tiff_Note")),
+            new("bmp", "BMP", MagickFormat.Bmp, [".bmp", ".dib"], note: T("Format_Bmp_Note")),
             new("gif", "GIF", MagickFormat.Gif, [".gif"],
-                supportsAlpha: true, supportsAnimation: true, note: "256 colori, supporta animazioni."),
-            new("ico", "Icona Windows", MagickFormat.Ico, [".ico"],
-                supportsAlpha: true, note: "Ridimensionata automaticamente a max 256 px."),
+                supportsAlpha: true, supportsAnimation: true, note: T("Format_Gif_Note")),
+            new("ico", T("Format_Ico_Name"), MagickFormat.Ico, [".ico"],
+                supportsAlpha: true, note: T("Format_Ico_Note")),
             new("tga", "TGA", MagickFormat.Tga, [".tga"], supportsAlpha: true),
             new("jp2", "JPEG 2000", MagickFormat.Jp2, [".jp2", ".j2k", ".jpf"], supportsQuality: true, defaultQuality: 90),
             new("qoi", "QOI", MagickFormat.Qoi, [".qoi"], supportsAlpha: true),
             new("psd", "Photoshop", MagickFormat.Psd, [".psd"], supportsAlpha: true, readOnly: true),
-            new("svg", "SVG (rasterizzato)", MagickFormat.Svg, [".svg"], supportsAlpha: true, readOnly: true),
-            new("raw", "RAW fotocamera", MagickFormat.Dng,
+            new("svg", T("Format_Svg_Name"), MagickFormat.Svg, [".svg"], supportsAlpha: true, readOnly: true),
+            new("raw", T("Format_Raw_Name"), MagickFormat.Dng,
                 [".dng", ".cr2", ".cr3", ".nef", ".nrw", ".arw", ".orf", ".rw2", ".raf", ".pef", ".srw", ".dcr", ".kdc", ".mrw", ".erf", ".mef", ".mos", ".x3f"],
                 readOnly: true),
         };

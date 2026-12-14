@@ -3,11 +3,12 @@ using System.Text;
 using ImageToImageConverter.Core.Conversion;
 using ImageToImageConverter.Core.Formats;
 using ImageToImageConverter.Core.Inspection;
+using ImageToImageConverter.Core.Localization;
 
 namespace ImageToImageConverter.Core.Planning;
 
 /// <summary>Percorso di uscita calcolato per un file.</summary>
-public sealed record PlannedOutput(string? OutputPath, bool WillOverwrite, string? SkipReason)
+public sealed record PlannedOutput(string? OutputPath, bool WillOverwrite, LocalizedText? SkipReason)
 {
     public bool IsSkipped => OutputPath == null;
 }
@@ -23,16 +24,16 @@ public static class OutputPlanner
 {
     public const string DefaultPattern = "{name}";
 
-    public static readonly IReadOnlyList<(string Token, string Description)> Tokens =
+    public static readonly IReadOnlyList<(string Token, LocalizedText Description)> Tokens =
     [
-        ("{name}", "nome originale"),
-        ("{ext}", "estensione originale"),
-        ("{fmt}", "formato di destinazione"),
-        ("{taken}", "data di scatto (aaaaMMgg_hhmmss)"),
-        ("{date}", "data odierna (aaaaMMgg)"),
-        ("{w}", "larghezza originale"),
-        ("{h}", "altezza originale"),
-        ("{n}", "contatore 0001, 0002…"),
+        ("{name}", LocalizedText.Of("Token_Name")),
+        ("{ext}", LocalizedText.Of("Token_Ext")),
+        ("{fmt}", LocalizedText.Of("Token_Fmt")),
+        ("{taken}", LocalizedText.Of("Token_Taken")),
+        ("{date}", LocalizedText.Of("Token_Date")),
+        ("{w}", LocalizedText.Of("Token_Width")),
+        ("{h}", LocalizedText.Of("Token_Height")),
+        ("{n}", LocalizedText.Of("Token_Counter")),
     ];
 
     /// <summary>Cartella di destinazione per il file.</summary>
@@ -54,7 +55,7 @@ public static class OutputPlanner
     public static string BuildFileName(ImageItem item, ConversionOptions options, int index, DateTime? now = null)
     {
         var format = FormatRegistry.GetById(options.TargetFormatId)
-            ?? throw new InvalidOperationException("Formato di destinazione sconosciuto: " + options.TargetFormatId);
+            ?? throw new InvalidOperationException(CoreText.Format("Plan_UnknownFormat", options.TargetFormatId));
         string baseName = ExpandPattern(options.NamePattern, item, format, index, now ?? DateTime.Now);
         return baseName + format.PrimaryExtension;
     }
@@ -72,7 +73,7 @@ public static class OutputPlanner
         sb.Replace("{name}", original);
         sb.Replace("{ext}", Path.GetExtension(item.FullPath).TrimStart('.').ToLowerInvariant());
         sb.Replace("{fmt}", target.PrimaryExtension.TrimStart('.'));
-        sb.Replace("{taken}", taken == DateTime.MinValue ? "senza-data" : taken.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
+        sb.Replace("{taken}", taken == DateTime.MinValue ? CoreText.Get("Plan_NoDate") : taken.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
         sb.Replace("{date}", now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
         sb.Replace("{w}", item.Width.ToString(CultureInfo.InvariantCulture));
         sb.Replace("{h}", item.Height.ToString(CultureInfo.InvariantCulture));
@@ -117,7 +118,7 @@ public static class OutputPlanner
         }
         else if (exists && options.ConflictPolicy == ConflictPolicy.Skip)
         {
-            return new PlannedOutput(null, false, "Esiste già " + fileName);
+            return new PlannedOutput(null, false, LocalizedText.Of("Plan_AlreadyExists", fileName));
         }
         else if (exists && options.ConflictPolicy == ConflictPolicy.Overwrite)
         {

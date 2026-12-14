@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using ImageToImageConverter.Core.Localization;
 
 namespace ImageToImageConverter.Core.IO;
 
@@ -34,7 +35,7 @@ public static class SafeFile
 
             if (new FileInfo(tempPath).Length == 0)
             {
-                throw new IOException("Il file prodotto è vuoto.");
+                throw new IOException(CoreText.Get("Safe_EmptyOutput"));
             }
 
             File.Move(tempPath, outputPath, overwrite: true);
@@ -73,15 +74,15 @@ public static class SafeFile
         int hr = SHFileOperation(ref op);
         if (hr != 0)
         {
-            throw new IOException($"Impossibile spostare nel Cestino (codice {hr}).");
+            throw new IOException(CoreText.Format("Safe_RecycleFailed", hr));
         }
         if (op.fAnyOperationsAborted)
         {
-            throw new IOException("Spostamento nel Cestino annullato.");
+            throw new IOException(CoreText.Get("Safe_RecycleAborted"));
         }
         if (File.Exists(path))
         {
-            throw new IOException("Il file è ancora presente dopo lo spostamento nel Cestino.");
+            throw new IOException(CoreText.Get("Safe_StillPresent"));
         }
     }
 

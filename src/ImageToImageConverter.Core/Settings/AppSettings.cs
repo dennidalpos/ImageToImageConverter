@@ -20,6 +20,9 @@ public sealed class AppSettings
     public double WindowHeight { get; set; } = 820;
 
     public bool WindowMaximized { get; set; }
+
+    /// <summary>Lingua dell'interfaccia: "auto" (lingua di Windows), "en" o "it".</summary>
+    public string Language { get; set; } = "auto";
 }
 
 public static class SettingsStore

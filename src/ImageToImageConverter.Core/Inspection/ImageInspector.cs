@@ -1,5 +1,6 @@
 using ImageMagick;
 using ImageToImageConverter.Core.Formats;
+using ImageToImageConverter.Core.Localization;
 
 namespace ImageToImageConverter.Core.Inspection;
 
@@ -24,17 +25,17 @@ public static class ImageInspector
         }
         catch (Exception ex)
         {
-            return Fail(item, "File non accessibile: " + ex.Message);
+            return Fail(item, LocalizedText.Of("Inspect_NotAccessible", ex.Message));
         }
 
         if (!fi.Exists)
         {
-            return Fail(item, "Il file non esiste più.");
+            return Fail(item, LocalizedText.Of("Inspect_Missing"));
         }
         if (item.SizeBytes == 0)
         {
-            item.DetectedFormat = "File vuoto";
-            return Fail(item, "Il file è vuoto (0 byte).");
+            item.DetectedFormatText = LocalizedText.Of("Inspect_EmptyFormat");
+            return Fail(item, LocalizedText.Of("Inspect_Empty"));
         }
 
         MagicDetector.Detection detection;
@@ -44,16 +45,18 @@ public static class ImageInspector
         }
         catch (Exception ex)
         {
-            return Fail(item, "Impossibile leggere il file: " + ex.Message);
+            return Fail(item, LocalizedText.Of("Inspect_CannotRead", ex.Message));
         }
 
         item.DetectedFormatId = detection.FormatId ?? extFormat?.Id;
-        item.DetectedFormat = detection.FormatId != null ? detection.Description : extFormat?.DisplayName ?? detection.Description;
+        item.DetectedFormatText = detection.FormatId != null || extFormat == null
+            ? detection.Description
+            : extFormat.DisplayNameText;
         bool mismatch = MagicDetector.IsMismatch(extFormat?.Id, detection.FormatId);
         if (extFormat?.Id == "raw")
         {
             item.DetectedFormatId = "raw";
-            item.DetectedFormat = "RAW " + Path.GetExtension(fullPath).TrimStart('.').ToUpperInvariant();
+            item.DetectedFormatText = "RAW " + Path.GetExtension(fullPath).TrimStart('.').ToUpperInvariant();
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -78,7 +81,7 @@ public static class ImageInspector
 
             if (w == 0 || h == 0)
             {
-                return Fail(item, "Dimensioni dell'immagine non valide.");
+                return Fail(item, LocalizedText.Of("Inspect_InvalidSize"));
             }
 
             if (deepCheck)
@@ -87,7 +90,7 @@ public static class ImageInspector
                 using var full = new MagickImage(fullPath, settings);
                 if (full.Width == 0 || full.Height == 0)
                 {
-                    return Fail(item, "Dati immagine vuoti dopo la decodifica.");
+                    return Fail(item, LocalizedText.Of("Inspect_EmptyAfterDecode"));
                 }
             }
         }
@@ -97,19 +100,20 @@ public static class ImageInspector
         }
         catch (Exception ex)
         {
-            return Fail(item, "Non decodificabile (" + item.DetectedFormat + "): " + Simplify(ex));
+            return Fail(item, LocalizedText.Of("Inspect_CannotDecode", item.DetectedFormatText, Simplify(ex)));
         }
 
         if (mismatch)
         {
             var real = FormatRegistry.GetById(detection.FormatId);
             item.Result = InspectionResult.ExtensionMismatch;
-            item.Details = $"L'estensione {Path.GetExtension(fullPath)} non corrisponde al contenuto reale ({real?.DisplayName ?? detection.Description}). Il file è comunque convertibile.";
+            item.DetailsText = LocalizedText.Of("Inspect_Mismatch", Path.GetExtension(fullPath),
+                real != null ? real.DisplayNameText : detection.Description);
         }
         else
         {
             item.Result = InspectionResult.Ok;
-            item.Details = deepCheck ? "Integrità verificata (decodifica completa)." : "Leggibile.";
+            item.DetailsText = LocalizedText.Of(deepCheck ? "Inspect_DeepOk" : "Inspect_Ok");
         }
         return item;
     }
@@ -146,10 +150,10 @@ public static class ImageInspector
         }
     }
 
-    private static ImageItem Fail(ImageItem item, string details)
+    private static ImageItem Fail(ImageItem item, LocalizedText details)
     {
         item.Result = InspectionResult.Unreadable;
-        item.Details = details;
+        item.DetailsText = details;
         return item;
     }
 

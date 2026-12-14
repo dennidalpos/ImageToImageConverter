@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using Microsoft.Win32;
 using ImageToImageConverter.Core.Formats;
+using ImageToImageConverter.Localization;
 
 namespace ImageToImageConverter.Services;
 
@@ -33,7 +34,7 @@ public sealed class DialogService : IDialogService
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Scegli le immagini da convertire",
+            Title = Loc.Get("Dialog_PickFiles"),
             Multiselect = true,
             Filter = FormatRegistry.BuildOpenFileFilter(),
         };
@@ -77,7 +78,7 @@ public sealed class DialogService : IDialogService
         }
         catch (Exception ex)
         {
-            ShowError("Impossibile aprire " + path + ":\n" + ex.Message, "Apri");
+            ShowError(Loc.Format("Error_Open", path, ex.Message), Loc.Get("Menu_Open"));
         }
     }
 
@@ -96,7 +97,7 @@ public sealed class DialogService : IDialogService
         }
         catch (Exception ex)
         {
-            ShowError(ex.Message, "Esplora risorse");
+            ShowError(ex.Message, Loc.Get("Explorer_Title"));
         }
     }
 
