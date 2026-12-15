@@ -28,7 +28,7 @@
 
 iPhone photos come out as HEIC, cameras shoot RAW, the web wants WebP or AVIF, and older programs only open JPEG. ImageToImageConverter handles all of these in one window. Drop a folder in, check what was found, choose the output and convert.
 
-- **No extra installs.** HEIC, AVIF, WebP and RAW decoding ships inside the app, so you don't need extensions from the Microsoft Store.
+- **No extra installs.** HEIC, AVIF, WebP and RAW support ships inside the app, HEIC output included, so you don't need extensions from the Microsoft Store.
 - **Safe by default.** Originals are never overwritten. A failed file never leaves a half-written output behind. Deleting the originals is opt-in, happens only after a successful conversion, and always asks first.
 - **Checks files first.** Every file is analysed before conversion. Corrupted files, empty files and files with the wrong extension (say, a `.heic` that is really a JPEG) are flagged up front instead of failing halfway through.
 
@@ -66,7 +66,7 @@ iPhone photos come out as HEIC, cameras shoot RAW, the web wants WebP or AVIF, a
 
 When the app starts, it checks which output formats the bundled codecs can actually write and only lists those.
 
-\* HEIC output uses the HEIF encoder built into Windows, which needs the [HEVC Video Extensions](https://apps.microsoft.com/detail/9nmzlz57r3t7) from the Microsoft Store (some PCs include them). Without them, HEIC is not offered as an output format. The Windows encoder only writes 8-bit color without transparency, so transparent areas become white and 10-bit or HDR sources are reduced to 8 bits. With sRGB conversion on, HEIC files are written in sRGB; with it off, the original color profile (for example Display P3) is embedded. According to the metadata option, they keep the camera, date, exposure and GPS details from the EXIF data, and the XMP text fields and lists such as rating, title and keywords (XMP structures and language variants are not copied).
+\* HEIC output uses [libheif](https://github.com/strukturag/libheif) with the [kvazaar](https://github.com/ultravideo/kvazaar) HEVC encoder, both included in the app, so it works on any PC without the HEVC Video Extensions. HEIC files are written with 8-bit color and without transparency, so transparent areas become white and 10-bit or HDR sources are reduced to 8 bits. With sRGB conversion on, HEIC files are written in sRGB; with it off, the original color profile (for example Display P3) is embedded. According to the metadata option, they keep the EXIF data (camera, date, exposure, GPS) and the XMP data such as rating, title and keywords.
 
 ## Getting started
 

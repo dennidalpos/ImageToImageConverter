@@ -100,7 +100,7 @@ public static class FormatRegistry
             new("jxl", "JPEG XL", MagickFormat.Jxl, [".jxl"],
                 supportsQuality: true, supportsLossless: true, supportsAlpha: true, defaultQuality: 90,
                 note: T("Format_Jxl_Note")),
-            // Scritto solo dal codificatore HEIF di Windows (vedi sotto), che non gestisce la trasparenza.
+            // Scritto da libheif con kvazaar (vedi sotto), a 8 bit e senza trasparenza.
             new("heic", "HEIC / HEIF", MagickFormat.Heic, [".heic", ".heif", ".hif"],
                 supportsQuality: true, defaultQuality: 85, note: T("Format_Heic_Note")),
             new("tiff", "TIFF", MagickFormat.Tiff, [".tiff", ".tif"],
@@ -143,11 +143,11 @@ public static class FormatRegistry
             }
         }
 
-        // Magick.NET legge HEIC ma non lo scrive: se Windows ha il codificatore HEIF (estensione HEVC), si usa quello.
+        // Magick.NET legge HEIC ma non lo scrive: lo scrive la libheif inclusa, con il codificatore HEVC kvazaar.
         var heic = list.First(f => f.Id == "heic");
-        if (heic.CanRead && !heic.CanWrite && WicHeifEncoder.IsAvailable)
+        if (heic.CanRead && !heic.CanWrite && LibHeifEncoder.IsAvailable)
         {
-            heic.EnableWindowsEncoder(T("Format_Heic_WindowsNote"));
+            heic.EnableHeifEncoder(T("Format_Heic_EncoderNote"));
         }
 
         return list;

@@ -68,7 +68,22 @@ try {
         foreach ($f in $files) {
             if (-not (Test-Path $f)) { throw "File mancante per il pacchetto: $f" }
         }
-        Compress-Archive -Path $files -DestinationPath $zip -CompressionLevel Optimal -Force
+        # Licenze di libheif (LGPL) e kvazaar, incluse in heif.dll dentro l'eseguibile.
+        $staging = Join-Path ([IO.Path]::GetTempPath()) ("i2i-package-" + [guid]::NewGuid())
+        New-Item -ItemType Directory $staging | Out-Null
+        try {
+            foreach ($port in "libheif", "kvazaar") {
+                $src = Join-Path $root "native/win-x64/licenses/$port.txt"
+                if (-not (Test-Path $src)) { throw "File mancante per il pacchetto: $src" }
+                $dst = Join-Path $staging "LICENSE-$port.txt"
+                Copy-Item $src $dst
+                $files += $dst
+            }
+            Compress-Archive -Path $files -DestinationPath $zip -CompressionLevel Optimal -Force
+        }
+        finally {
+            Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
+        }
 
         Write-Host "SHA-256:"
         foreach ($f in @($exe, $zip)) {

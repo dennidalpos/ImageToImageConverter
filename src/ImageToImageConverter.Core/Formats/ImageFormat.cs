@@ -77,16 +77,16 @@ public sealed class ImageFormat : INotifyPropertyChanged
     /// <summary>Il codec incluso è in grado di scrivere il formato.</summary>
     public bool CanWrite { get; internal set; }
 
-    /// <summary>L'uscita usa un codificatore di Windows (WIC) invece di Magick.NET.</summary>
-    public bool UsesWindowsEncoder { get; private set; }
+    /// <summary>L'uscita usa il codificatore libheif incluso invece di Magick.NET.</summary>
+    public bool UsesHeifEncoder { get; private set; }
 
     public string Label => DisplayName + " (" + PrimaryExtension + ")";
 
-    /// <summary>Abilita la scrittura tramite un codificatore di Windows, con la nota che lo spiega.</summary>
-    internal void EnableWindowsEncoder(LocalizedText note)
+    /// <summary>Abilita la scrittura tramite libheif, con la nota che lo spiega.</summary>
+    internal void EnableHeifEncoder(LocalizedText note)
     {
         CanWrite = true;
-        UsesWindowsEncoder = true;
+        UsesHeifEncoder = true;
         _note = note;
     }
 

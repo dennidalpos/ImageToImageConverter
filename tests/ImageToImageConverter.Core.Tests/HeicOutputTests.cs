@@ -7,13 +7,13 @@ using ImageToImageConverter.Core.IO;
 namespace ImageToImageConverter.Core.Tests;
 
 /// <summary>
-/// HEIC in uscita passa dal codificatore HEIF di Windows, presente solo con l'estensione HEVC Video.
-/// Senza codificatore i test che convertono risultano Skipped.
+/// HEIC in uscita passa dalla libheif inclusa con il codificatore HEVC kvazaar: deve funzionare
+/// su ogni PC, senza estensioni di Windows.
 /// </summary>
 public class HeicOutputTests
 {
-    private static void SkipWithoutEncoder() =>
-        Assert.SkipUnless(WicHeifEncoder.IsAvailable, "Windows HEIF encoder not available (install the HEVC Video Extensions).");
+    private static void RequireEncoder() =>
+        Assert.True(LibHeifEncoder.IsAvailable, "Bundled heif.dll did not load or has no HEVC encoder.");
 
     private static void AddExif(MagickImage image)
     {
@@ -38,20 +38,21 @@ public class HeicOutputTests
     }
 
     [Fact]
-    public void Heic_IsWritableOnlyWithTheWindowsEncoder()
+    public void Heic_IsWritableWithTheBundledEncoder()
     {
         var heic = FormatRegistry.GetById("heic")!;
+        Assert.True(LibHeifEncoder.IsAvailable);
         Assert.True(heic.CanRead);
-        Assert.Equal(WicHeifEncoder.IsAvailable, heic.CanWrite);
-        Assert.Equal(WicHeifEncoder.IsAvailable, heic.UsesWindowsEncoder);
+        Assert.True(heic.CanWrite);
+        Assert.True(heic.UsesHeifEncoder);
         Assert.False(heic.SupportsAlpha);
-        Assert.Equal(WicHeifEncoder.IsAvailable, FormatRegistry.Writable.Contains(heic));
+        Assert.Contains(heic, FormatRegistry.Writable);
     }
 
     [Fact]
     public async Task Convert_ToHeic_WritesAReadableFileWithResizeAndExif()
     {
-        SkipWithoutEncoder();
+        RequireEncoder();
         using var t = new TestFolder();
         string source = t.CreateImage("photo.jpg", 1200, 800, MagickFormat.Jpeg, customize: AddExif);
 
@@ -79,7 +80,7 @@ public class HeicOutputTests
     [Fact]
     public async Task Convert_ToHeic_RemoveGps_KeepsCameraButDropsPosition()
     {
-        SkipWithoutEncoder();
+        RequireEncoder();
         using var t = new TestFolder();
         string source = t.CreateImage("photo.jpg", 320, 240, MagickFormat.Jpeg, customize: AddExif);
 
@@ -94,7 +95,7 @@ public class HeicOutputTests
     [Fact]
     public async Task Convert_ToHeic_RemoveAll_WritesNoExif()
     {
-        SkipWithoutEncoder();
+        RequireEncoder();
         using var t = new TestFolder();
         string source = t.CreateImage("photo.jpg", 320, 240, MagickFormat.Jpeg, customize: AddExif);
 
@@ -107,7 +108,7 @@ public class HeicOutputTests
     [Fact]
     public async Task Convert_ToHeic_TransparentPng_IsFlattenedOnWhite()
     {
-        SkipWithoutEncoder();
+        RequireEncoder();
         using var t = new TestFolder();
         string source = t.CreateImage("logo.png", 64, 64, MagickFormat.Png, alpha: true,
             customize: img => img.ColorAlpha(MagickColors.Transparent));
@@ -143,7 +144,7 @@ public class HeicOutputTests
     [InlineData(true, null)]
     public async Task Convert_ToHeic_ColorProfile_FollowsTheSrgbOption(bool convertToSrgb, string? expectedProfile)
     {
-        SkipWithoutEncoder();
+        RequireEncoder();
         using var t = new TestFolder();
         string source = t.CreateImage("wide.jpg", 64, 64, MagickFormat.Jpeg,
             customize: img => img.SetProfile(ColorProfiles.AdobeRGB1998));
@@ -160,8 +161,7 @@ public class HeicOutputTests
 
     private static void AssertClose(IMagickColor<ushort> expected, IMagickColor<ushort> actual)
     {
-        // Codificatore di Windows e decodificatore libheif non convertono YUV allo stesso modo:
-        // anche un colore piatto torna con alcuni livelli di scarto sui colori saturi.
+        // Il passaggio RGB -> YUV 4:2:0 -> RGB lascia alcuni livelli di scarto sui colori saturi.
         const int tolerance = 12 * 257;
         Assert.True(Math.Abs(expected.R - actual.R) <= tolerance && Math.Abs(expected.G - actual.G) <= tolerance
             && Math.Abs(expected.B - actual.B) <= tolerance, $"Expected {expected}, got {actual}");
@@ -170,7 +170,7 @@ public class HeicOutputTests
     [Fact]
     public async Task Convert_ToHeic_KeepAll_CopiesXmpTextsAndListsButNotOrientation()
     {
-        SkipWithoutEncoder();
+        RequireEncoder();
         using var t = new TestFolder();
         string source = t.CreateImage("tagged.jpg", 64, 64, MagickFormat.Jpeg, customize: AddXmp);
 
@@ -191,7 +191,7 @@ public class HeicOutputTests
     [InlineData(MetadataMode.RemoveAll)]
     public async Task Convert_ToHeic_RemovingMetadata_WritesNoXmp(MetadataMode mode)
     {
-        SkipWithoutEncoder();
+        RequireEncoder();
         using var t = new TestFolder();
         string source = t.CreateImage("tagged.jpg", 64, 64, MagickFormat.Jpeg, customize: AddXmp);
 
@@ -230,7 +230,7 @@ public class HeicOutputTests
     [Fact]
     public async Task Convert_ToHeic_LowerQualityMakesSmallerFiles()
     {
-        SkipWithoutEncoder();
+        RequireEncoder();
         using var t = new TestFolder();
         string source = t.CreateImage("photo.png", 800, 600, MagickFormat.Png,
             customize: img => img.AddNoise(NoiseType.Gaussian, 2));

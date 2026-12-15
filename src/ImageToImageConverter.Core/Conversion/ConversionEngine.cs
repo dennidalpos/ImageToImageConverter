@@ -254,7 +254,7 @@ public static class ConversionEngine
         Process(image, options, format);
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (format.UsesWindowsEncoder)
+        if (format.UsesHeifEncoder)
         {
             // Un profilo RGB non sRGB (per esempio Display P3) rimasto dopo Process viene incorporato
             // e i pixel restano nel suo spazio; altrimenti i pixel vanno in sRGB, che è il default senza profilo.
@@ -269,7 +269,7 @@ public static class ConversionEngine
                 ToSrgb(image);
             }
             int quality = Math.Clamp(options.Quality, 1, 100);
-            WicHeifEncoder.Encode(image, output, quality,
+            LibHeifEncoder.Encode(image, output, quality,
                 options.MetadataMode == MetadataMode.RemoveAll ? null : image.GetExifProfile(),
                 icc,
                 options.MetadataMode == MetadataMode.KeepAll ? image.GetXmpProfile()?.ToByteArray() : null);

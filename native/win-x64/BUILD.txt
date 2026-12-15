@@ -1,0 +1,2 @@
+heif.dll built with vcpkg 40e3fc79b577f7f60955249d249d85b54057d4a4, triplet x64-windows-heif, libheif[core,kvazaar]
+15f94771d17af5e073e1b37274cbb1a251112f6140a4950596834c03da4d9844  heif.dll

@@ -8,10 +8,16 @@
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Magick.NET-Q16-x64" Version="15.1.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- libheif + kvazaar for HEIC output, built by tools/build-libheif.ps1 -->
+    <None Include="..\..\native\win-x64\heif.dll" Link="heif.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
