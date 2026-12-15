@@ -331,8 +331,8 @@
                     <!-- Formato -->
                     <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Output_Title}" />
-                            <ComboBox ItemsSource="{Binding WritableFormats}" SelectedItem="{Binding TargetFormat}"
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Output_Title}" x:Name="OutputTitle" />
+                            <ComboBox AutomationProperties.LabeledBy="{Binding ElementName=OutputTitle}" ItemsSource="{Binding WritableFormats}" SelectedItem="{Binding TargetFormat}"
                                       DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
                             <TextBlock Style="{StaticResource Hint}" Text="{Binding FormatNote}" />
                             <StackPanel Visibility="{Binding ShowQuality, Converter={StaticResource BoolToVisibility}}">
@@ -351,8 +351,8 @@
                     <!-- Ridimensiona -->
                     <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Resize_Title}" />
-                            <ComboBox ItemsSource="{Binding ResizeModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Resize_Title}" x:Name="ResizeTitle" />
+                            <ComboBox AutomationProperties.LabeledBy="{Binding ElementName=ResizeTitle}" ItemsSource="{Binding ResizeModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                                       SelectedValue="{Binding ResizeMode}" HorizontalAlignment="Stretch" />
                             <DockPanel Margin="0,8,0,0" Visibility="{Binding IsResizeLongest, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock DockPanel.Dock="Right" Text="px" VerticalAlignment="Center" Margin="6,0,0,0" />
@@ -383,8 +383,8 @@
                     <!-- Metadati -->
                     <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Metadata_Title}" />
-                            <ComboBox ItemsSource="{Binding MetadataModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Metadata_Title}" x:Name="MetadataTitle" />
+                            <ComboBox AutomationProperties.LabeledBy="{Binding ElementName=MetadataTitle}" ItemsSource="{Binding MetadataModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                                       SelectedValue="{Binding MetadataMode}" HorizontalAlignment="Stretch" />
                             <CheckBox Content="{l:Tr Srgb}" IsChecked="{Binding ConvertToSrgb}" Margin="0,8,0,0"
                                       ToolTip="{l:Tr Srgb_Tip}" />
@@ -423,8 +423,8 @@
                             </WrapPanel>
                             <TextBlock Style="{StaticResource Hint}" Text="{Binding NamePreview}" FontWeight="SemiBold" />
 
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Tr Conflict_Label}" />
-                            <ComboBox ItemsSource="{Binding ConflictPolicies}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Tr Conflict_Label}" x:Name="ConflictLabel" />
+                            <ComboBox AutomationProperties.LabeledBy="{Binding ElementName=ConflictLabel}" ItemsSource="{Binding ConflictPolicies}" DisplayMemberPath="Label" SelectedValuePath="Value"
                                       SelectedValue="{Binding ConflictPolicy}" HorizontalAlignment="Stretch" />
                         </StackPanel>
                     </Border>
@@ -432,8 +432,8 @@
                     <!-- Originali -->
                     <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Originals_Title}" />
-                            <ComboBox ItemsSource="{Binding OriginalsModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Originals_Title}" x:Name="OriginalsTitle" />
+                            <ComboBox AutomationProperties.LabeledBy="{Binding ElementName=OriginalsTitle}" ItemsSource="{Binding OriginalsModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                                       SelectedValue="{Binding OriginalsMode}" HorizontalAlignment="Stretch" />
                             <Border Margin="0,8,0,0" Padding="10,6" CornerRadius="6" BorderThickness="1"
                                     Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
