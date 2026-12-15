@@ -23,6 +23,7 @@ public partial class MainWindow : Window
         ToggleSelectedCommand = new RelayCommand(ToggleSelected);
         InitializeComponent();
         DataContext = viewModel;
+        viewModel.WorkCompleted += (_, _) => FlashIfInactive();
 
         var s = viewModel.Settings;
         Width = Math.Max(MinWidth, s.WindowWidth);
@@ -100,16 +101,63 @@ public partial class MainWindow : Window
 
     private void OnDragOver(object sender, DragEventArgs e)
     {
-        e.Effects = _viewModel.IsIdle && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        bool accept = _viewModel.IsIdle && e.Data.GetDataPresent(DataFormats.FileDrop);
+        e.Effects = accept ? DragDropEffects.Copy : DragDropEffects.None;
+        // With an empty list the empty state already invites the drop; the overlay is for a full list.
+        DropOverlay.Visibility = accept && _viewModel.HasItems ? Visibility.Visible : Visibility.Collapsed;
         e.Handled = true;
     }
 
+    // Leaving the window or cancelling the drag with Esc hides the overlay. Moving between elements
+    // of the window also raises DragLeave, but the DragEnter/DragOver that follow at once show it again.
+    private void OnDragLeave(object sender, DragEventArgs e) => DropOverlay.Visibility = Visibility.Collapsed;
+
     private async void OnDrop(object sender, DragEventArgs e)
     {
+        DropOverlay.Visibility = Visibility.Collapsed;
         if (_viewModel.IsIdle && e.Data.GetData(DataFormats.FileDrop) is string[] paths && paths.Length > 0)
         {
             await _viewModel.AddPathsAsync(paths);
         }
+    }
+
+    private void OnSettingsOpened(object? sender, EventArgs e) =>
+        Dispatcher.BeginInvoke(() => LanguageCombo.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+
+    /// <summary>When an analysis or a conversion ends while the user is elsewhere, the taskbar button flashes until the window is activated.</summary>
+    private void FlashIfInactive()
+    {
+        if (IsActive || !IsLoaded)
+        {
+            return;
+        }
+        var info = new NativeMethods.FLASHWINFO
+        {
+            cbSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.FLASHWINFO>(),
+            hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle,
+            dwFlags = NativeMethods.FLASHW_TRAY | NativeMethods.FLASHW_TIMERNOFG,
+        };
+        NativeMethods.FlashWindowEx(ref info);
+    }
+
+    private static class NativeMethods
+    {
+        public const uint FLASHW_TRAY = 0x2;
+        public const uint FLASHW_TIMERNOFG = 0xC;
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        public struct FLASHWINFO
+        {
+            public uint cbSize;
+            public IntPtr hwnd;
+            public uint dwFlags;
+            public uint uCount;
+            public uint dwTimeout;
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        public static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
     }
 
     private void OnGridDoubleClick(object sender, MouseButtonEventArgs e)

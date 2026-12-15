@@ -543,4 +543,82 @@ Vuoi continuare?</value>
   <data name="Language_Title" xml:space="preserve">
     <value>Lingua</value>
   </data>
+  <data name="Filter_Name" xml:space="preserve">
+    <value>Mostra file</value>
+  </data>
+  <data name="Search_Name" xml:space="preserve">
+    <value>Cerca file</value>
+  </data>
+  <data name="Search_Placeholder" xml:space="preserve">
+    <value>Cerca per nome, cartella o formato… (Ctrl+F)</value>
+  </data>
+  <data name="OutcomeLabel_Converted" xml:space="preserve">
+    <value>Convertito</value>
+  </data>
+  <data name="OutcomeLabel_Skipped" xml:space="preserve">
+    <value>Saltato</value>
+  </data>
+  <data name="OutcomeLabel_Failed" xml:space="preserve">
+    <value>Errore</value>
+  </data>
+  <data name="OutcomeLabel_Cancelled" xml:space="preserve">
+    <value>Annullato</value>
+  </data>
+  <data name="Settings_Tip" xml:space="preserve">
+    <value>Impostazioni: lingua e prestazioni</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Impostazioni</value>
+  </data>
+  <data name="Sum_ResizeNone" xml:space="preserve">
+    <value>dimensioni originali</value>
+  </data>
+  <data name="Sum_ResizeLongest" xml:space="preserve">
+    <value>lato lungo {0} px</value>
+  </data>
+  <data name="Sum_ResizePercent" xml:space="preserve">
+    <value>{0} % delle dimensioni</value>
+  </data>
+  <data name="Sum_ResizeBox" xml:space="preserve">
+    <value>al massimo {0} × {1} px</value>
+  </data>
+  <data name="Sum_Lossless" xml:space="preserve">
+    <value>senza perdita</value>
+  </data>
+  <data name="Sum_NoGps" xml:space="preserve">
+    <value>senza GPS</value>
+  </data>
+  <data name="Sum_NoMetadata" xml:space="preserve">
+    <value>senza metadati</value>
+  </data>
+  <data name="Sum_NextTo" xml:space="preserve">
+    <value>accanto agli originali</value>
+  </data>
+  <data name="Sum_Folder" xml:space="preserve">
+    <value>in {0}</value>
+  </data>
+  <data name="Sum_NoFolder" xml:space="preserve">
+    <value>cartella di uscita da scegliere</value>
+  </data>
+  <data name="Sum_Recycle" xml:space="preserve">
+    <value>originali nel Cestino</value>
+  </data>
+  <data name="Sum_Delete" xml:space="preserve">
+    <value>originali eliminati definitivamente</value>
+  </data>
+  <data name="Sum_Tip" xml:space="preserve">
+    <value>Cosa farà Converti con le opzioni attuali. Ultimo stato: {0}</value>
+  </data>
+  <data name="Drop_Overlay" xml:space="preserve">
+    <value>Rilascia per aggiungere all'elenco</value>
+  </data>
+  <data name="Banner_Removed" xml:space="preserve">
+    <value>{0} file rimossi dall'elenco.</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Annulla</value>
+  </data>
+  <data name="Undo_Tip" xml:space="preserve">
+    <value>Rimetti nell'elenco i file rimossi (Ctrl+Z)</value>
+  </data>
 </root>

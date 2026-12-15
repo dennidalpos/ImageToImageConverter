@@ -10,6 +10,92 @@
             <conv:InverseBoolConverter x:Key="InverseBool" />
             <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
             <conv:NullToVisibilityConverter x:Key="NullToVisibility" />
+            <conv:NotEmptyConverter x:Key="NotEmpty" />
+            <conv:AllTrueToVisibilityConverter x:Key="AllTrueToVisibility" />
+
+            <!-- Icona del programma in vettoriale (stesso disegno di Assets/app.svg): nitida a ogni scala. -->
+            <DrawingImage x:Key="AppIconImage">
+                <DrawingImage.Drawing>
+                    <DrawingGroup>
+                        <GeometryDrawing Brush="Transparent" Geometry="M0,0 H256 V256 H0 Z" />
+                        <!-- Foto di partenza -->
+                        <DrawingGroup>
+                            <DrawingGroup.ClipGeometry>
+                                <RectangleGeometry Rect="16,24,148,116" RadiusX="16" RadiusY="16" />
+                            </DrawingGroup.ClipGeometry>
+                            <GeometryDrawing Geometry="M16,24 H164 V140 H16 Z">
+                                <GeometryDrawing.Brush>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Offset="0" Color="#DCEEFC" />
+                                        <GradientStop Offset="1" Color="#A9D1F5" />
+                                    </LinearGradientBrush>
+                                </GeometryDrawing.Brush>
+                            </GeometryDrawing>
+                            <GeometryDrawing Brush="#FFE7A3">
+                                <GeometryDrawing.Geometry>
+                                    <EllipseGeometry Center="128,56" RadiusX="12" RadiusY="12" />
+                                </GeometryDrawing.Geometry>
+                            </GeometryDrawing>
+                            <GeometryDrawing Brush="#7FB3E6" Geometry="M16,140 L62,84 96,120 118,98 164,140 Z" />
+                        </DrawingGroup>
+                        <GeometryDrawing>
+                            <GeometryDrawing.Pen>
+                                <Pen Brush="#5E9BD6" Thickness="4" />
+                            </GeometryDrawing.Pen>
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="18,26,144,112" RadiusX="14" RadiusY="14" />
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                        <!-- Foto convertita -->
+                        <DrawingGroup>
+                            <DrawingGroup.ClipGeometry>
+                                <RectangleGeometry Rect="92,116,148,116" RadiusX="16" RadiusY="16" />
+                            </DrawingGroup.ClipGeometry>
+                            <GeometryDrawing Geometry="M92,116 H240 V232 H92 Z">
+                                <GeometryDrawing.Brush>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Offset="0" Color="#5CC8FA" />
+                                        <GradientStop Offset="1" Color="#1E88E5" />
+                                    </LinearGradientBrush>
+                                </GeometryDrawing.Brush>
+                            </GeometryDrawing>
+                            <GeometryDrawing Brush="#FFD54F">
+                                <GeometryDrawing.Geometry>
+                                    <EllipseGeometry Center="204,150" RadiusX="13" RadiusY="13" />
+                                </GeometryDrawing.Geometry>
+                            </GeometryDrawing>
+                            <GeometryDrawing Brush="#0D47A1" Geometry="M92,232 L140,166 172,202 196,176 240,232 Z" />
+                            <GeometryDrawing Brush="#1565C0" Geometry="M150,232 L196,176 240,226 240,232 Z" />
+                        </DrawingGroup>
+                        <GeometryDrawing>
+                            <GeometryDrawing.Pen>
+                                <Pen Brush="#0B4F9C" Thickness="4" />
+                            </GeometryDrawing.Pen>
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="94,118,144,112" RadiusX="14" RadiusY="14" />
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                        <!-- Freccia di conversione -->
+                        <GeometryDrawing Geometry="M172,26 A58,58 0 0 1 230,84">
+                            <GeometryDrawing.Pen>
+                                <Pen Thickness="18" StartLineCap="Round" EndLineCap="Round">
+                                    <Pen.Brush>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Offset="0" Color="#2B9AF3" />
+                                            <GradientStop Offset="1" Color="#0F6CBD" />
+                                        </LinearGradientBrush>
+                                    </Pen.Brush>
+                                </Pen>
+                            </GeometryDrawing.Pen>
+                        </GeometryDrawing>
+                        <GeometryDrawing Brush="#0F6CBD" Geometry="M207,80 L253,80 230,110 Z">
+                            <GeometryDrawing.Pen>
+                                <Pen Brush="#0F6CBD" Thickness="4" LineJoin="Round" />
+                            </GeometryDrawing.Pen>
+                        </GeometryDrawing>
+                    </DrawingGroup>
+                </DrawingImage.Drawing>
+            </DrawingImage>
 
             <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 

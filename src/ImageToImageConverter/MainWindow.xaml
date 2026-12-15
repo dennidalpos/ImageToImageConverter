@@ -11,9 +11,15 @@
         Icon="Assets/app.ico"
         Width="1280" Height="820" MinWidth="980" MinHeight="620"
         WindowStartupLocation="CenterScreen"
-        AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop">
+        AllowDrop="True" DragEnter="OnDragOver" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
+
+    <!-- Avanzamento di analisi e conversione sull'icona della barra delle applicazioni. -->
+    <Window.TaskbarItemInfo>
+        <TaskbarItemInfo ProgressState="{Binding TaskbarState}" ProgressValue="{Binding TaskbarProgress}" />
+    </Window.TaskbarItemInfo>
 
     <Window.InputBindings>
+        <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoRemoveCommand}" />
         <KeyBinding Key="O" Modifiers="Control" Command="{Binding AddFilesCommand}" />
         <KeyBinding Key="O" Modifiers="Control+Shift" Command="{Binding AddFoldersCommand}" />
         <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding ConvertCommand}" />
@@ -55,8 +61,13 @@
             </Style.Triggers>
         </Style>
 
+        <!-- Testo di cella centrato in verticale, allineato ai chip di stato. -->
+        <Style x:Key="CellText" TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
         <!-- Testo di cella che non entra: puntini e testo completo nel tooltip. -->
-        <Style x:Key="TrimmedCell" TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
+        <Style x:Key="TrimmedCell" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
             <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
             <Style.Triggers>
@@ -105,6 +116,57 @@
             </Style.Triggers>
         </Style>
 
+        <!-- Icona dell'esito: segno di spunta, trattino o croce, con il colore dell'esito. -->
+        <Style x:Key="OutcomeIcon" TargetType="TextBlock" BasedOn="{StaticResource OutcomeText}">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Text" Value="" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Outcome}" Value="Converted">
+                    <Setter Property="Text" Value="&#xE73E;" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Outcome}" Value="Skipped">
+                    <Setter Property="Text" Value="&#xE738;" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Outcome}" Value="Failed">
+                    <Setter Property="Text" Value="&#xE711;" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Outcome}" Value="Cancelled">
+                    <Setter Property="Text" Value="&#xE711;" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Riquadro comprimibile del pannello opzioni: da chiuso mostra il riassunto. -->
+        <Style x:Key="CardExpander" TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+
+        <Style x:Key="ExpanderSummary" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsExpanded, RelativeSource={RelativeSource AncestorType=Expander}}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Pulsante di un token del nome file: alto almeno 28 px. -->
+        <Style x:Key="TokenButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Command" Value="{Binding InsertTokenCommand}" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="Margin" Value="0,0,4,4" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+
         <Style x:Key="ToolbarButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Margin" Value="0,0,8,0" />
             <Setter Property="Padding" Value="12,6" />
@@ -123,8 +185,8 @@
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE91B;" FontSize="22" Margin="0,0,10,0"
-                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                    <Image Source="{StaticResource AppIconImage}" Width="28" Height="28" Margin="0,0,10,0"
+                           VerticalAlignment="Center" AutomationProperties.Name="{l:Tr App_Title}" />
                     <StackPanel>
                         <TextBlock Text="{l:Tr App_Title}" FontSize="16" FontWeight="SemiBold" />
                         <TextBlock Text="{l:Tr App_Subtitle}" FontSize="12"
@@ -152,7 +214,49 @@
                           IsEnabled="{Binding IsIdle}" VerticalAlignment="Center"
                           ToolTip="{l:Tr DeepCheck_Tip}" />
 
-                <Button DockPanel.Dock="Right" Style="{StaticResource ToolbarButton}" Margin="0" Command="{Binding ClearCommand}"
+                <!-- Impostazioni generali (lingua, prestazioni) in un menu a comparsa. -->
+                <Grid DockPanel.Dock="Right">
+                    <ToggleButton x:Name="SettingsToggle" Padding="10,6" MinWidth="36" MinHeight="32"
+                                  ToolTip="{l:Tr Settings_Tip}" AutomationProperties.Name="{l:Tr Settings_Title}"
+                                  IsHitTestVisible="{Binding IsOpen, ElementName=SettingsPopup, Converter={StaticResource InverseBool}}">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="16" />
+                    </ToggleButton>
+                    <Popup x:Name="SettingsPopup" PlacementTarget="{Binding ElementName=SettingsToggle}" Placement="Bottom"
+                           HorizontalOffset="-264" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True"
+                           IsOpen="{Binding IsChecked, ElementName=SettingsToggle}" Opened="OnSettingsOpened">
+                        <Border Width="300" Padding="16,14" Margin="0,0,8,8" CornerRadius="8" BorderThickness="1"
+                                Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                                BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+                                KeyboardNavigation.TabNavigation="Cycle">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity="0.3" />
+                            </Border.Effect>
+                            <StackPanel IsEnabled="{Binding IsIdle}">
+                                <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Settings_Title}" FontSize="16" Margin="0,0,0,12" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE774;" Margin="0,0,8,0" />
+                                    <TextBlock Text="{l:Tr Language_Title}" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <ComboBox x:Name="LanguageCombo" ItemsSource="{Binding Languages}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                          SelectedValue="{Binding Language}" HorizontalAlignment="Stretch"
+                                          AutomationProperties.Name="{l:Tr Language_Tip}" />
+
+                                <TextBlock Text="{l:Tr Performance_Title}" FontWeight="SemiBold" Margin="0,16,0,6" />
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding MaxParallelism}" FontWeight="SemiBold" Width="28" TextAlignment="Right" />
+                                    <TextBlock Text="{l:Tr Parallel_Label}" x:Name="ParallelLabel" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </DockPanel>
+                                <Slider Minimum="1" Maximum="{Binding MaxParallelismLimit}" Value="{Binding MaxParallelism}"
+                                        IsSnapToTickEnabled="True" TickFrequency="1"
+                                        AutomationProperties.LabeledBy="{Binding ElementName=ParallelLabel}" />
+                                <TextBlock Style="{StaticResource Hint}" Text="{l:Tr Parallel_Hint}" />
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                </Grid>
+
+                <Button DockPanel.Dock="Right" Style="{StaticResource ToolbarButton}" Command="{Binding ClearCommand}"
                         ToolTip="{l:Tr Clear_Tip}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" Margin="0,0,8,0" />
@@ -181,13 +285,22 @@
                 <Border Grid.Row="0" Style="{StaticResource Banner}"
                         Visibility="{Binding BannerText, Converter={StaticResource NullToVisibility}}">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Command="{Binding CloseBannerCommand}" Padding="6,2" Margin="8,0,0,0"
-                                VerticalAlignment="Top" ToolTip="{l:Tr Close}">
-                            <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="10" />
+                        <Button DockPanel.Dock="Right" Command="{Binding CloseBannerCommand}" Padding="8,4" Margin="8,0,0,0"
+                                MinWidth="32" MinHeight="32" VerticalAlignment="Center"
+                                ToolTip="{l:Tr Close}" AutomationProperties.Name="{l:Tr Close}">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="12" />
                         </Button>
-                        <Button DockPanel.Dock="Right" Command="{Binding OpenOutputFolderCommand}" Padding="10,2" Margin="8,0,0,0"
-                                VerticalAlignment="Top" Content="{l:Tr OpenDestination}"
+                        <Button DockPanel.Dock="Right" Command="{Binding OpenOutputFolderCommand}" Padding="10,4" Margin="8,0,0,0"
+                                MinHeight="32" VerticalAlignment="Center" Content="{l:Tr OpenDestination}"
                                 Visibility="{Binding CanOpenOutput, Converter={StaticResource BoolToVisibility}}" />
+                        <Button DockPanel.Dock="Right" Command="{Binding UndoRemoveCommand}" Padding="10,4" Margin="8,0,0,0"
+                                MinHeight="32" VerticalAlignment="Center" ToolTip="{l:Tr Undo_Tip}"
+                                Visibility="{Binding CanUndoRemove, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE7A7;" Margin="0,0,8,0" />
+                                <TextBlock Text="{l:Tr Undo}" />
+                            </StackPanel>
+                        </Button>
                         <TextBlock Text="{Binding BannerText}" TextWrapping="Wrap" VerticalAlignment="Center" />
                     </DockPanel>
                 </Border>
@@ -195,7 +308,7 @@
                 <DockPanel Grid.Row="1" Margin="0,0,0,8" Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibility}}">
                     <ComboBox DockPanel.Dock="Left" Width="190" Margin="0,0,8,0" ItemsSource="{Binding Filters}"
                               DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Filter}"
-                              ToolTip="{l:Tr Filter_Tip}" />
+                              ToolTip="{l:Tr Filter_Tip}" AutomationProperties.Name="{l:Tr Filter_Name}" />
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <TextBlock Text="{l:Tr Check_Label}" VerticalAlignment="Center" Margin="8,0,6,0"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -204,8 +317,29 @@
                         <Button Content="{l:Tr Check_All}" Command="{Binding CheckAllCommand}" Padding="10,4" Margin="0,0,4,0" />
                         <Button Content="{l:Tr Check_None}" Command="{Binding CheckNoneCommand}" Padding="10,4" />
                     </StackPanel>
-                    <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="{l:Tr Search_Tip}" VerticalContentAlignment="Center" />
+                    <!-- Ricerca: icona e segnaposto sopra la casella, nascosti appena si scrive. -->
+                    <Grid>
+                        <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="{l:Tr Search_Tip}" VerticalContentAlignment="Center" Padding="34,5,10,6"
+                                 AutomationProperties.Name="{l:Tr Search_Name}"
+                                 AutomationProperties.HelpText="{l:Tr Search_Tip}" />
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" Margin="12,0,0,0" HorizontalAlignment="Left"
+                                   IsHitTestVisible="False" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="{l:Tr Search_Placeholder}" Margin="35,0,10,0" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" IsHitTestVisible="False"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
                 </DockPanel>
 
                 <!-- Stato vuoto / area di rilascio -->
@@ -277,8 +411,10 @@
                                             ElementStyle="{StaticResource TrimmedCell}" />
                         <DataGridTextColumn Header="{l:Tr Col_Format}" Binding="{Binding Format}" Width="90" MinWidth="90" IsReadOnly="True"
                                             ElementStyle="{StaticResource TrimmedCell}" />
-                        <DataGridTextColumn Header="{l:Tr Col_Resolution}" Binding="{Binding Resolution}" Width="110" MinWidth="110" IsReadOnly="True" />
-                        <DataGridTextColumn Header="{l:Tr Col_Size}" Binding="{Binding SizeText}" SortMemberPath="SizeBytes" Width="100" MinWidth="100" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{l:Tr Col_Resolution}" Binding="{Binding Resolution}" Width="110" MinWidth="110" IsReadOnly="True"
+                                            ElementStyle="{StaticResource CellText}" />
+                        <DataGridTextColumn Header="{l:Tr Col_Size}" Binding="{Binding SizeText}" SortMemberPath="SizeBytes" Width="100" MinWidth="100" IsReadOnly="True"
+                                            ElementStyle="{StaticResource CellText}" />
                         <DataGridTemplateColumn Header="{l:Tr Col_State}" Width="125" MinWidth="125" SortMemberPath="State">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -293,12 +429,31 @@
                         <DataGridTemplateColumn Header="{l:Tr Col_Outcome}" Width="1.3*" MinWidth="90" SortMemberPath="Outcome">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Style="{StaticResource OutcomeText}" Text="{Binding OutcomeText}" ToolTip="{Binding OutcomeText}" />
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Background="Transparent"
+                                                ToolTip="{Binding OutcomeText}" ToolTipService.IsEnabled="{Binding OutcomeText, Converter={StaticResource NotEmpty}}"
+                                                AutomationProperties.Name="{Binding OutcomeText}">
+                                        <TextBlock Style="{StaticResource OutcomeIcon}" />
+                                        <TextBlock Style="{StaticResource OutcomeText}" Text="{Binding OutcomeLabel}" />
+                                    </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+
+                <!-- Indica che i file trascinati sopra l'elenco pieno verranno aggiunti. -->
+                <Border x:Name="DropOverlay" Grid.Row="2" CornerRadius="8" BorderThickness="2" IsHitTestVisible="False"
+                        Visibility="Collapsed" BorderBrush="{DynamicResource AccentFillColorDefaultBrush}">
+                    <Border.Background>
+                        <SolidColorBrush Color="{DynamicResource SolidBackgroundFillColorBase}" Opacity="0.85" />
+                    </Border.Background>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" FontSize="40" HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock Text="{l:Tr Drop_Overlay}" FontSize="18" FontWeight="SemiBold" Margin="0,10,0,0"
+                                   HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
             </Grid>
 
             <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
@@ -312,7 +467,18 @@
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
                             <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Preview_Title}" />
-                            <Grid Height="220">
+                            <!-- Senza selezione l'anteprima è una striscia bassa: lascia spazio alle opzioni. -->
+                            <Grid>
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Setter Property="Height" Value="220" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasSelection}" Value="False">
+                                                <Setter Property="Height" Value="56" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
                                 <Border CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}" />
                                 <Image Source="{Binding Preview}" Stretch="Uniform" Margin="6" RenderOptions.BitmapScalingMode="HighQuality" />
                                 <ProgressBar IsIndeterminate="True" Width="120" VerticalAlignment="Center"
@@ -350,9 +516,14 @@
                     </Border>
 
                     <!-- Ridimensiona -->
-                    <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Resize_Title}" x:Name="ResizeTitle" />
+                    <Expander Style="{StaticResource CardExpander}" IsExpanded="{Binding ResizeExpanded}">
+                        <Expander.Header>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Resize_Title}" x:Name="ResizeTitle" Margin="0" />
+                                <TextBlock Style="{StaticResource ExpanderSummary}" Text="{Binding ResizeSummary}" />
+                            </StackPanel>
+                        </Expander.Header>
+                        <StackPanel IsEnabled="{Binding IsIdle}">
                             <ComboBox AutomationProperties.LabeledBy="{Binding ElementName=ResizeTitle}" ItemsSource="{Binding ResizeModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                                       SelectedValue="{Binding ResizeMode}" HorizontalAlignment="Stretch" />
                             <DockPanel Margin="0,8,0,0" Visibility="{Binding IsResizeLongest, Converter={StaticResource BoolToVisibility}}">
@@ -379,19 +550,24 @@
                             <TextBlock Style="{StaticResource Hint}" Text="{l:Tr Resize_Hint}"
                                        Visibility="{Binding IsResizing, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
-                    </Border>
+                    </Expander>
 
                     <!-- Metadati -->
-                    <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Metadata_Title}" x:Name="MetadataTitle" />
+                    <Expander Style="{StaticResource CardExpander}" IsExpanded="{Binding MetadataExpanded}">
+                        <Expander.Header>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Metadata_Title}" x:Name="MetadataTitle" Margin="0" />
+                                <TextBlock Style="{StaticResource ExpanderSummary}" Text="{Binding MetadataSummary}" />
+                            </StackPanel>
+                        </Expander.Header>
+                        <StackPanel IsEnabled="{Binding IsIdle}">
                             <ComboBox AutomationProperties.LabeledBy="{Binding ElementName=MetadataTitle}" ItemsSource="{Binding MetadataModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                                       SelectedValue="{Binding MetadataMode}" HorizontalAlignment="Stretch" />
                             <CheckBox Content="{l:Tr Srgb}" IsChecked="{Binding ConvertToSrgb}" Margin="0,8,0,0"
                                       ToolTip="{l:Tr Srgb_Tip}" />
                             <CheckBox Content="{l:Tr KeepDates}" IsChecked="{Binding PreserveFileDates}" Margin="0,4,0,0" />
                         </StackPanel>
-                    </Border>
+                    </Expander>
 
                     <!-- Destinazione -->
                     <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
@@ -415,12 +591,12 @@
                                 <TextBox Text="{Binding NamePattern, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" />
                             </DockPanel>
                             <WrapPanel Margin="0,6,0,0">
-                                <Button Content="{}{name}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{name}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="{l:Tr Tok_Name_Tip}" />
-                                <Button Content="{}{taken}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{taken}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="{l:Tr Tok_Taken_Tip}" />
-                                <Button Content="{}{date}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{date}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="{l:Tr Tok_Date_Tip}" />
-                                <Button Content="{}{n}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{n}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="{l:Tr Tok_Counter_Tip}" />
-                                <Button Content="{}{w}x{h}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{w}x{h}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="{l:Tr Tok_Size_Tip}" />
-                                <Button Content="{}{ext}" Command="{Binding InsertTokenCommand}" CommandParameter="{}{ext}" Padding="6,2" Margin="0,0,4,4" FontSize="11" ToolTip="{l:Tr Tok_Ext_Tip}" />
+                                <Button Style="{StaticResource TokenButton}" Content="{}{name}" CommandParameter="{}{name}" ToolTip="{l:Tr Tok_Name_Tip}" />
+                                <Button Style="{StaticResource TokenButton}" Content="{}{taken}" CommandParameter="{}{taken}" ToolTip="{l:Tr Tok_Taken_Tip}" />
+                                <Button Style="{StaticResource TokenButton}" Content="{}{date}" CommandParameter="{}{date}" ToolTip="{l:Tr Tok_Date_Tip}" />
+                                <Button Style="{StaticResource TokenButton}" Content="{}{n}" CommandParameter="{}{n}" ToolTip="{l:Tr Tok_Counter_Tip}" />
+                                <Button Style="{StaticResource TokenButton}" Content="{}{w}x{h}" CommandParameter="{}{w}x{h}" ToolTip="{l:Tr Tok_Size_Tip}" />
+                                <Button Style="{StaticResource TokenButton}" Content="{}{ext}" CommandParameter="{}{ext}" ToolTip="{l:Tr Tok_Ext_Tip}" />
                             </WrapPanel>
                             <TextBlock Style="{StaticResource Hint}" Text="{Binding NamePreview}" FontWeight="SemiBold" />
 
@@ -431,9 +607,37 @@
                     </Border>
 
                     <!-- Originali -->
-                    <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Originals_Title}" x:Name="OriginalsTitle" />
+                    <Expander Style="{StaticResource CardExpander}" IsExpanded="{Binding OriginalsExpanded}">
+                        <Expander.Header>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Originals_Title}" x:Name="OriginalsTitle" Margin="0" />
+                                <!-- Da chiuso, se gli originali verranno spostati o eliminati il riassunto è in colore di avviso. -->
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" FontSize="12" Margin="0,2,6,0"
+                                               Foreground="{DynamicResource SystemFillColorCautionBrush}">
+                                        <TextBlock.Visibility>
+                                            <MultiBinding Converter="{StaticResource AllTrueToVisibility}">
+                                                <Binding Path="HasOriginalsWarning" />
+                                                <Binding Path="IsExpanded" RelativeSource="{RelativeSource AncestorType=Expander}" Converter="{StaticResource InverseBool}" />
+                                            </MultiBinding>
+                                        </TextBlock.Visibility>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding OriginalsSummary}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource ExpanderSummary}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasOriginalsWarning}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </StackPanel>
+                        </Expander.Header>
+                        <StackPanel IsEnabled="{Binding IsIdle}">
                             <ComboBox AutomationProperties.LabeledBy="{Binding ElementName=OriginalsTitle}" ItemsSource="{Binding OriginalsModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                                       SelectedValue="{Binding OriginalsMode}" HorizontalAlignment="Stretch" />
                             <Border Margin="0,8,0,0" Padding="10,6" CornerRadius="6" BorderThickness="1"
@@ -443,34 +647,7 @@
                                 <TextBlock Text="{Binding OriginalsWarning}" TextWrapping="Wrap" FontSize="12" />
                             </Border>
                         </StackPanel>
-                    </Border>
-
-                    <!-- Prestazioni -->
-                    <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Performance_Title}" />
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding MaxParallelism}" FontWeight="SemiBold" Width="28" TextAlignment="Right" />
-                                <TextBlock Text="{l:Tr Parallel_Label}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                            </DockPanel>
-                            <Slider Minimum="1" Maximum="{Binding MaxParallelismLimit}" Value="{Binding MaxParallelism}"
-                                    IsSnapToTickEnabled="True" TickFrequency="1" />
-                            <TextBlock Style="{StaticResource Hint}" Text="{l:Tr Parallel_Hint}" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Lingua -->
-                    <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource Icon}" Text="&#xE774;" Margin="0,0,8,0" />
-                                <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr Language_Title}" Margin="0" />
-                            </StackPanel>
-                            <ComboBox ItemsSource="{Binding Languages}" DisplayMemberPath="Label" SelectedValuePath="Value"
-                                      SelectedValue="{Binding Language}" HorizontalAlignment="Stretch"
-                                      AutomationProperties.Name="{l:Tr Language_Tip}" />
-                        </StackPanel>
-                    </Border>
+                    </Expander>
                 </StackPanel>
             </ScrollViewer>
         </Grid>
@@ -489,8 +666,40 @@
                     <ProgressBar Height="4" Minimum="0" Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue}"
                                  IsIndeterminate="{Binding IsProgressIndeterminate}"
                                  Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,4" />
+                    <!-- Durante il lavoro: stato e avanzamento. Ad app ferma la riga ha altezza zero ma resta
+                         nell'albero di automazione, così lettori di schermo e script leggono ancora l'ultimo stato. -->
                     <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" FontSize="12"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBusy}" Value="False">
+                                        <Setter Property="Height" Value="0" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <!-- Ad app ferma: cosa farà Converti; in colore di avviso se gli originali verranno tolti. -->
+                    <DockPanel Visibility="{Binding IsBusy, Converter={StaticResource InverseBoolToVisibility}}"
+                               Background="Transparent" ToolTip="{Binding SettingsSummaryTip}">
+                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE7BA;" FontSize="12" Margin="0,0,6,0"
+                                   Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                   Visibility="{Binding HasOriginalsWarning, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Text="{Binding SettingsSummary}" TextTrimming="CharacterEllipsis" FontSize="12">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasOriginalsWarning}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </DockPanel>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal">
                     <Button Command="{Binding ExportReportCommand}" Margin="0,0,8,0" Padding="12,7" ToolTip="{l:Tr Report_Tip}">

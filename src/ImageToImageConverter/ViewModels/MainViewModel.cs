@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
+using System.Windows.Shell;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -341,8 +342,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnConflictPolicyChanged(ConflictPolicy value) => OptionsChanged();
 
+    partial void OnConvertToSrgbChanged(bool value) => OnPropertyChanged(nameof(MetadataSummary));
+
+    partial void OnOriginalsModeChanged(OriginalsMode value) => RefreshSummaries();
+
     private void OptionsChanged(bool replan = true)
     {
+        RefreshSummaries();
         if (_loadingSettings)
         {
             return;
@@ -354,6 +360,111 @@ public sealed partial class MainViewModel : ObservableObject
             _reevaluateTimer.Start();
         }
     }
+
+    // ------------------------------------------------------------------ Riassunti delle opzioni
+
+    [ObservableProperty]
+    private bool _resizeExpanded;
+
+    [ObservableProperty]
+    private bool _metadataExpanded;
+
+    [ObservableProperty]
+    private bool _originalsExpanded;
+
+    /// <summary>Riassunto del riquadro Ridimensiona quando è chiuso.</summary>
+    public string ResizeSummary => Capitalize(ResizeText());
+
+    /// <summary>Riassunto del riquadro Metadati e colori quando è chiuso.</summary>
+    public string MetadataSummary
+    {
+        get
+        {
+            string text = MetadataModes.FirstOrDefault(m => m.Value == MetadataMode)?.Label ?? string.Empty;
+            return ConvertToSrgb ? text + " · sRGB" : text;
+        }
+    }
+
+    /// <summary>Riassunto del riquadro Originali quando è chiuso.</summary>
+    public string OriginalsSummary => OriginalsModes.FirstOrDefault(m => m.Value == OriginalsMode)?.Label ?? string.Empty;
+
+    /// <summary>Cosa farà Converti con le opzioni correnti, mostrato nella barra inferiore ad app ferma.</summary>
+    public string SettingsSummary
+    {
+        get
+        {
+            var format = TargetFormat;
+            if (format == null)
+            {
+                return string.Empty;
+            }
+            var parts = new List<string>();
+            string target = "→ " + format.Label;
+            if (ShowLossless && Lossless)
+            {
+                target += " " + Loc.Get("Sum_Lossless");
+            }
+            else if (ShowQuality)
+            {
+                target += " " + Quality;
+            }
+            parts.Add(target);
+            parts.Add(ResizeText());
+            if (MetadataMode == MetadataMode.RemoveGps)
+            {
+                parts.Add(Loc.Get("Sum_NoGps"));
+            }
+            else if (MetadataMode == MetadataMode.RemoveAll)
+            {
+                parts.Add(Loc.Get("Sum_NoMetadata"));
+            }
+            if (!UseOutputFolder)
+            {
+                parts.Add(Loc.Get("Sum_NextTo"));
+            }
+            else if (string.IsNullOrWhiteSpace(OutputFolder))
+            {
+                parts.Add(Loc.Get("Sum_NoFolder"));
+            }
+            else
+            {
+                string folder = OutputFolder.TrimEnd('\\', '/');
+                parts.Add(Loc.Format("Sum_Folder", Path.GetFileName(folder) is { Length: > 0 } name ? name : folder));
+            }
+            if (OriginalsMode == OriginalsMode.RecycleBin)
+            {
+                parts.Add(Loc.Get("Sum_Recycle"));
+            }
+            else if (OriginalsMode == OriginalsMode.DeletePermanently)
+            {
+                parts.Add(Loc.Get("Sum_Delete"));
+            }
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public string SettingsSummaryTip => Loc.Format("Sum_Tip", StatusText);
+
+    private string ResizeText() => ResizeMode switch
+    {
+        ResizeMode.LongestSide => Loc.Format("Sum_ResizeLongest", ResizeLongestSide),
+        ResizeMode.Percentage => Loc.Format("Sum_ResizePercent", ResizePercentage),
+        ResizeMode.FitBox => Loc.Format("Sum_ResizeBox", ResizeBoxWidth, ResizeBoxHeight),
+        _ => Loc.Get("Sum_ResizeNone"),
+    };
+
+    private static string Capitalize(string text) =>
+        text.Length > 0 ? char.ToUpper(text[0], System.Globalization.CultureInfo.CurrentCulture) + text[1..] : text;
+
+    private void RefreshSummaries()
+    {
+        OnPropertyChanged(nameof(ResizeSummary));
+        OnPropertyChanged(nameof(MetadataSummary));
+        OnPropertyChanged(nameof(OriginalsSummary));
+        OnPropertyChanged(nameof(SettingsSummary));
+    }
+
+    partial void OnStatusTextChanged(string value) => OnPropertyChanged(nameof(SettingsSummaryTip));
 
     public ConversionOptions BuildOptions() => new()
     {
@@ -403,12 +514,16 @@ public sealed partial class MainViewModel : ObservableObject
             IncludeSubfolders = s.IncludeSubfolders;
             DeepCheck = s.DeepCheck;
             Language = s.Language is "en" or "it" ? s.Language : Loc.Auto;
+            ResizeExpanded = s.ResizeExpanded;
+            MetadataExpanded = s.MetadataExpanded;
+            OriginalsExpanded = s.OriginalsExpanded;
         }
         finally
         {
             _loadingSettings = false;
         }
         UpdateNamePreview();
+        RefreshSummaries();
     }
 
     public AppSettings Settings => _settings;
@@ -419,6 +534,9 @@ public sealed partial class MainViewModel : ObservableObject
         _settings.IncludeSubfolders = IncludeSubfolders;
         _settings.DeepCheck = DeepCheck;
         _settings.Language = Language;
+        _settings.ResizeExpanded = ResizeExpanded;
+        _settings.MetadataExpanded = MetadataExpanded;
+        _settings.OriginalsExpanded = OriginalsExpanded;
         SettingsStore.Save(_settings);
     }
 
@@ -457,7 +575,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
-    [NotifyCanExecuteChangedFor(nameof(ConvertCommand), nameof(CancelCommand), nameof(AddFilesCommand), nameof(AddFoldersCommand), nameof(ClearCommand), nameof(RemoveItemsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConvertCommand), nameof(CancelCommand), nameof(AddFilesCommand), nameof(AddFoldersCommand), nameof(ClearCommand), nameof(RemoveItemsCommand), nameof(UndoRemoveCommand))]
     private bool _isBusy;
 
     public bool IsIdle => !IsBusy;
@@ -470,6 +588,54 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private double _progressMaximum = 1;
+
+    // ------------------------------------------------------------------ Barra delle applicazioni
+
+    /// <summary>Stato dell'avanzamento sull'icona della barra delle applicazioni.</summary>
+    [ObservableProperty]
+    private TaskbarItemProgressState _taskbarState;
+
+    /// <summary>Avanzamento sull'icona della barra delle applicazioni, da 0 a 1.</summary>
+    [ObservableProperty]
+    private double _taskbarProgress;
+
+    /// <summary>La conversione in corso ha già almeno un errore: l'avanzamento diventa rosso.</summary>
+    private bool _workHasErrors;
+
+    /// <summary>Un'analisi o una conversione è finita: la finestra può attirare l'attenzione.</summary>
+    public event EventHandler? WorkCompleted;
+
+    partial void OnIsBusyChanged(bool value)
+    {
+        UpdateTaskbar();
+        if (!value)
+        {
+            WorkCompleted?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    partial void OnIsProgressIndeterminateChanged(bool value) => UpdateTaskbar();
+
+    partial void OnProgressValueChanged(double value) => UpdateTaskbar();
+
+    partial void OnProgressMaximumChanged(double value) => UpdateTaskbar();
+
+    private void UpdateTaskbar()
+    {
+        if (!IsBusy)
+        {
+            TaskbarState = TaskbarItemProgressState.None;
+            TaskbarProgress = 0;
+            return;
+        }
+        if (IsProgressIndeterminate)
+        {
+            TaskbarState = TaskbarItemProgressState.Indeterminate;
+            return;
+        }
+        TaskbarState = _workHasErrors ? TaskbarItemProgressState.Error : TaskbarItemProgressState.Normal;
+        TaskbarProgress = ProgressMaximum > 0 ? Math.Clamp(ProgressValue / ProgressMaximum, 0, 1) : 0;
+    }
 
     [ObservableProperty]
     private string _statusText = string.Empty;
@@ -492,6 +658,14 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _canOpenOutput;
+
+    /// <summary>Il banner annuncia una rimozione che si può annullare.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(UndoRemoveCommand))]
+    private bool _canUndoRemove;
+
+    /// <summary>Righe tolte dall'elenco con la loro posizione, una voce per ogni rimozione.</summary>
+    private readonly List<List<(ItemViewModel Item, int Index)>> _removedBatches = new();
 
     public void UpdateSummary()
     {
@@ -525,8 +699,13 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(HasItems));
     }
 
+    /// <summary>
+    /// Shows a banner. Its buttons (open destination, undo) start hidden: the caller shows the one
+    /// that belongs to this message, so a later banner never offers an action of an earlier one.
+    /// </summary>
     private void ShowBanner(Func<string> text, BannerKind kind)
     {
+        ResetBannerActions();
         _banner = text;
         BannerText = text();
         BannerKind = kind;
@@ -534,8 +713,16 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void ClearBanner()
     {
+        ResetBannerActions();
         _banner = null;
         BannerText = null;
+    }
+
+    private void ResetBannerActions()
+    {
+        CanOpenOutput = false;
+        CanUndoRemove = false;
+        _removedBatches.Clear();
     }
 
     /// <summary>Sets the status line; the text is rebuilt if the language changes.</summary>
@@ -563,6 +750,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(FormatNote));
         OnPropertyChanged(nameof(OriginalsWarning));
         OnPropertyChanged(nameof(NameTokensHelp));
+        RefreshSummaries();
         if (_status != null) { StatusText = _status(); }
         if (_banner != null) { BannerText = _banner(); }
         if (_previewErrorText != null) { PreviewError = _previewErrorText(); }
@@ -611,6 +799,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var pathList = paths.ToList();
+        _workHasErrors = false;
         IsBusy = true;
         ClearBanner();
         IsProgressIndeterminate = true;
@@ -737,11 +926,48 @@ public sealed partial class MainViewModel : ObservableObject
     private void RemoveItems(IList? selection)
     {
         var toRemove = (selection?.OfType<ItemViewModel>() ?? (SelectedItem != null ? [SelectedItem] : [])).ToList();
+        if (toRemove.Count == 0)
+        {
+            return;
+        }
+
+        // Remember each row and where it was, so Undo can put it back without a new analysis.
+        var batch = toRemove
+            .Select(vm => (Item: vm, Index: Items.IndexOf(vm)))
+            .Where(r => r.Index >= 0)
+            .OrderBy(r => r.Index)
+            .ToList();
         foreach (var vm in toRemove)
         {
             Items.Remove(vm);
             _knownPaths.Remove(vm.FullPath);
         }
+        ReevaluateAll();
+
+        // Consecutive removals add up: one Undo restores all of them.
+        var earlier = CanUndoRemove ? _removedBatches.ToList() : [];
+        earlier.Add(batch);
+        int count = earlier.Sum(b => b.Count);
+        ShowBanner(() => Loc.Format("Banner_Removed", count), BannerKind.Info);
+        _removedBatches.AddRange(earlier);
+        CanUndoRemove = true;
+    }
+
+    private bool CanUndo() => CanUndoRemove && !IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void UndoRemove()
+    {
+        // Undo the latest removal first: each batch's indices refer to the list as it was then.
+        for (int b = _removedBatches.Count - 1; b >= 0; b--)
+        {
+            foreach (var (vm, index) in _removedBatches[b])
+            {
+                Items.Insert(Math.Min(index, Items.Count), vm);
+                _knownPaths.Add(vm.FullPath);
+            }
+        }
+        ClearBanner();
         ReevaluateAll();
     }
 
@@ -915,7 +1141,7 @@ public sealed partial class MainViewModel : ObservableObject
         var lines = new List<string>
         {
             i.FullPath,
-            $"{i.DetectedFormat} · {i.ResolutionText} · {Formatting.Bytes(i.SizeBytes)}" + (i.HasAlpha ? Loc.Get("Details_Alpha") : string.Empty),
+            $"{i.DetectedFormat} · {vm.Resolution} · {Formatting.Bytes(i.SizeBytes)}" + (i.HasAlpha ? Loc.Get("Details_Alpha") : string.Empty),
         };
         if (i.DateTaken.HasValue)
         {
@@ -992,6 +1218,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
         }
 
+        _workHasErrors = false;
         IsBusy = true;
         ClearBanner();
         IsProgressIndeterminate = false;
@@ -1007,6 +1234,11 @@ public sealed partial class MainViewModel : ObservableObject
             if (p.LastOutcome is { } outcome && map.TryGetValue(outcome.Item, out var vm))
             {
                 vm.SetOutcome(outcome);
+                if (outcome.Status == OutcomeStatus.Failed && !_workHasErrors)
+                {
+                    _workHasErrors = true;
+                    UpdateTaskbar();
+                }
             }
             ProgressValue = p.Completed;
             if (p.Completed > 0 && p.Completed < p.Total)
@@ -1035,10 +1267,10 @@ public sealed partial class MainViewModel : ObservableObject
             _lastOutputFolder = options.DestinationMode == DestinationMode.OutputFolder
                 ? options.OutputFolder
                 : summary.Outcomes.FirstOrDefault(o => o.OutputPath != null)?.OutputPath is { } p ? Path.GetDirectoryName(p) : null;
-            CanOpenOutput = _lastOutputFolder != null;
 
             ShowBanner(() => BuildSummaryBanner(summary),
                 summary.Failed > 0 ? BannerKind.Error : summary.Cancelled ? BannerKind.Warning : BannerKind.Success);
+            CanOpenOutput = _lastOutputFolder != null;
             SetStatus(() => Loc.Get(summary.Cancelled ? "Status_ConversionCancelled" : "Status_ConversionDone"));
             if (summary.Failed > 0)
             {

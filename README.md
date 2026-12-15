@@ -74,7 +74,7 @@ When the app starts, it checks which output formats the bundled codecs can actua
 2. Start it, then drag images or folders onto the window, or use **Add files…** / **Add folder…**.
 3. Choose the output format and options in the right-hand panel, then click **Convert**.
 
-The interface is available in English and Italian. It starts in Italian on Italian Windows and in English everywhere else; change it under **Language** at the bottom of the right-hand panel. File sizes and dates follow your Windows regional settings rather than the interface language, as in other Windows apps: an English interface on Italian regional settings shows `35,1 KB`. CSV reports always use a plain `1234567` byte count and `yyyy-MM-dd HH:mm:ss` dates, whatever the region. Settings are saved in `%AppData%\ImageToImageConverter\settings.json`. For safety, the option to delete originals always resets to *keep originals* when the app starts.
+The interface is available in English and Italian. It starts in Italian on Italian Windows and in English everywhere else; change it under **Language** in the settings menu (the gear button at the top right), which also holds the number of files converted in parallel. File sizes and dates follow your Windows regional settings rather than the interface language, as in other Windows apps: an English interface on Italian regional settings shows `35,1 KB`. CSV reports always use a plain `1234567` byte count and `yyyy-MM-dd HH:mm:ss` dates, whatever the region. Settings are saved in `%AppData%\ImageToImageConverter\settings.json`. For safety, the option to delete originals always resets to *keep originals* when the app starts.
 
 **Keyboard shortcuts**
 
@@ -85,6 +85,7 @@ The interface is available in English and Italian. It starts in Italian on Itali
 | `Ctrl+F` | Search |
 | `Space` | Check or uncheck the selected rows |
 | `Del` | Remove the selected rows from the list |
+| `Ctrl+Z` | Put the removed rows back |
 | `Ctrl+Enter` | Convert |
 | `Esc` | Cancel |
 

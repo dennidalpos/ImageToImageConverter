@@ -21,6 +21,13 @@ public sealed class AppSettings
 
     public bool WindowMaximized { get; set; }
 
+    /// <summary>Riquadri del pannello opzioni aperti (true) o chiusi con il solo riassunto.</summary>
+    public bool ResizeExpanded { get; set; }
+
+    public bool MetadataExpanded { get; set; }
+
+    public bool OriginalsExpanded { get; set; }
+
     /// <summary>Lingua dell'interfaccia: "auto" (lingua di Windows), "en" o "it".</summary>
     public string Language { get; set; } = "auto";
 }

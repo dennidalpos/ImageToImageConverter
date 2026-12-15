@@ -46,11 +46,15 @@ public sealed partial class ItemViewModel : ObservableObject
 
     public string FullPath => Item.FullPath;
 
-    public string RelativeFolder => Item.RelativeFolder;
+    /// <summary>Sottocartella rispetto alla cartella aggiunta; vuota per i file che stanno direttamente lì.</summary>
+    public string RelativeFolder => Item.RelativeFolder == "." ? string.Empty : Item.RelativeFolder;
 
     public string Format => Item.DetectedFormat;
 
-    public string Resolution => Item.ResolutionText;
+    public string Resolution => Item.Width > 0 && Item.Height > 0 ? Item.ResolutionText : Missing;
+
+    /// <summary>Segno unico per i valori non disponibili nella griglia.</summary>
+    public const string Missing = "—";
 
     public long SizeBytes => Item.SizeBytes;
 
@@ -80,8 +84,13 @@ public sealed partial class ItemViewModel : ObservableObject
     [ObservableProperty]
     private OutcomeKind _outcome;
 
+    /// <summary>Messaggio completo dell'esito: tooltip, dettagli e report CSV.</summary>
     [ObservableProperty]
     private string _outcomeText = string.Empty;
+
+    /// <summary>Parola breve mostrata nella colonna Esito.</summary>
+    [ObservableProperty]
+    private string _outcomeLabel = string.Empty;
 
     [ObservableProperty]
     private string? _outputPath;
@@ -113,24 +122,35 @@ public sealed partial class ItemViewModel : ObservableObject
     /// <summary>Ricalcola stato e uscita prevista in base alle opzioni correnti.</summary>
     public void Evaluate(ConversionOptions options, ImageFormat? target, int index)
     {
+        EvaluatePlan(options, target, index);
+        // Un file appena convertito non ha più un'uscita prevista (verrebbe saltato):
+        // la colonna mostra il file creato.
+        if (PlannedOutput == Missing && Outcome == OutcomeKind.Converted && OutputPath != null)
+        {
+            PlannedOutput = Path.GetFileName(OutputPath);
+        }
+    }
+
+    private void EvaluatePlan(ConversionOptions options, ImageFormat? target, int index)
+    {
         if (OriginalRemoved)
         {
             Apply(ItemState.Removed, Loc.Get("State_Removed"), Loc.Get("State_Removed_Tip"), false, false);
-            PlannedOutput = OutputPath != null ? Path.GetFileName(OutputPath) : "—";
+            PlannedOutput = OutputPath != null ? Path.GetFileName(OutputPath) : Missing;
             return;
         }
 
         if (!Item.IsReadable)
         {
             Apply(ItemState.Unreadable, Loc.Get("State_Unreadable"), Item.Details, false, false);
-            PlannedOutput = "—";
+            PlannedOutput = Missing;
             return;
         }
 
         if (target == null)
         {
             Apply(ItemState.Ready, Loc.Get("State_Ready"), Item.Details, true, true);
-            PlannedOutput = "—";
+            PlannedOutput = Missing;
             return;
         }
 
@@ -142,13 +162,13 @@ public sealed partial class ItemViewModel : ObservableObject
         catch (Exception ex)
         {
             Apply(ItemState.Unreadable, Loc.Get("State_PathError"), ex.Message, false, false);
-            PlannedOutput = "—";
+            PlannedOutput = Missing;
             return;
         }
 
         PlannedOutput = plan.OutputPath != null
             ? Path.GetFileName(plan.OutputPath) + (plan.WillOverwrite ? Loc.Get("Output_Overwrites") : string.Empty)
-            : "—";
+            : Missing;
 
         // Un file con estensione errata va convertito anche se il contenuto è già nel formato scelto:
         // il risultato avrà l'estensione corretta.
@@ -202,6 +222,7 @@ public sealed partial class ItemViewModel : ObservableObject
         };
         _lastOutcome = outcome;
         OutcomeText = BuildOutcomeText(outcome);
+        OutcomeLabel = BuildOutcomeLabel(Outcome);
         OutputPath = outcome.OutputPath;
         if (outcome.OriginalRemoved)
         {
@@ -220,8 +241,18 @@ public sealed partial class ItemViewModel : ObservableObject
         if (_lastOutcome != null)
         {
             OutcomeText = BuildOutcomeText(_lastOutcome);
+            OutcomeLabel = BuildOutcomeLabel(Outcome);
         }
     }
+
+    private static string BuildOutcomeLabel(OutcomeKind kind) => kind switch
+    {
+        OutcomeKind.Converted => Loc.Get("OutcomeLabel_Converted"),
+        OutcomeKind.Skipped => Loc.Get("OutcomeLabel_Skipped"),
+        OutcomeKind.Failed => Loc.Get("OutcomeLabel_Failed"),
+        OutcomeKind.Cancelled => Loc.Get("OutcomeLabel_Cancelled"),
+        _ => string.Empty,
+    };
 
     private static string BuildOutcomeText(ConversionOutcome outcome) => outcome.Status switch
     {
