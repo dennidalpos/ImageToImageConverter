@@ -12,9 +12,11 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Generato da Assets\app.svg con tools\IconGenerator. -->
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Product>ImageToImageConverter</Product>
     <Description>Convert any image to any format, one file or thousands at a time.</Description>
-    <Version>2.4.0</Version>
+    <Version>2.4.1</Version>
     <!-- Lingue dell'interfaccia: inglese (neutra) e italiano. Esclude le risorse satellite di altre lingue. -->
     <SatelliteResourceLanguages>en;it</SatelliteResourceLanguages>
     <!-- ThemeMode (tema Fluent di sistema) è ancora marcato come sperimentale in WPF. -->
@@ -23,6 +25,11 @@
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Icona della finestra (barra del titolo e barra delle applicazioni). -->
+    <Resource Include="Assets\app.ico" />
   </ItemGroup>
 
   <ItemGroup>
