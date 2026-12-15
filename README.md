@@ -66,7 +66,7 @@ iPhone photos come out as HEIC, cameras shoot RAW, the web wants WebP or AVIF, a
 
 When the app starts, it checks which output formats the bundled codecs can actually write and only lists those.
 
-\* HEIC output uses the HEIF encoder built into Windows, which needs the [HEVC Video Extensions](https://apps.microsoft.com/detail/9nmzlz57r3t7) from the Microsoft Store (some PCs include them). Without them, HEIC is not offered as an output format. HEIC files are written without transparency (transparent areas become white), always in sRGB, and keep the camera, date, exposure and GPS details from the original EXIF data, according to the metadata option.
+\* HEIC output uses the HEIF encoder built into Windows, which needs the [HEVC Video Extensions](https://apps.microsoft.com/detail/9nmzlz57r3t7) from the Microsoft Store (some PCs include them). Without them, HEIC is not offered as an output format. The Windows encoder only writes 8-bit color without transparency, so transparent areas become white and 10-bit or HDR sources are reduced to 8 bits. With sRGB conversion on, HEIC files are written in sRGB; with it off, the original color profile (for example Display P3) is embedded. According to the metadata option, they keep the camera, date, exposure and GPS details from the EXIF data, and the XMP text fields and lists such as rating, title and keywords (XMP structures and language variants are not copied).
 
 ## Getting started
 

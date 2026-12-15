@@ -119,6 +119,114 @@ public class HeicOutputTests
         Assert.True(pixel.R > 60000 && pixel.G > 60000 && pixel.B > 60000, $"Expected white, got {pixel}");
     }
 
+    private const string SampleXmp =
+        "<?xpacket begin='﻿' id='W5M0MpCehiHzreSzNTczkc9d'?>" +
+        "<x:xmpmeta xmlns:x='adobe:ns:meta/'><rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>" +
+        "<rdf:Description rdf:about='' xmlns:xmp='http://ns.adobe.com/xap/1.0/' xmlns:dc='http://purl.org/dc/elements/1.1/'" +
+        " xmlns:photoshop='http://ns.adobe.com/photoshop/1.0/' xmlns:tiff='http://ns.adobe.com/tiff/1.0/' xmp:Rating='4'>" +
+        "<photoshop:City>Milano</photoshop:City><tiff:Orientation>6</tiff:Orientation>" +
+        "<dc:subject><rdf:Bag><rdf:li>lago</rdf:li><rdf:li>tramonto</rdf:li></rdf:Bag></dc:subject>" +
+        "<dc:title><rdf:Alt><rdf:li xml:lang='x-default'>Titolo di prova</rdf:li></rdf:Alt></dc:title>" +
+        "</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end='w'?>";
+
+    private static void AddXmp(MagickImage image) =>
+        image.SetProfile(new XmpProfile(System.Text.Encoding.UTF8.GetBytes(SampleXmp)));
+
+    private static string? ReadXmp(string path)
+    {
+        using var image = new MagickImage(path);
+        return image.GetXmpProfile() is { } xmp ? System.Text.Encoding.UTF8.GetString(xmp.ToByteArray()) : null;
+    }
+
+    [Theory]
+    [InlineData(false, "Adobe RGB (1998)")]
+    [InlineData(true, null)]
+    public async Task Convert_ToHeic_ColorProfile_FollowsTheSrgbOption(bool convertToSrgb, string? expectedProfile)
+    {
+        SkipWithoutEncoder();
+        using var t = new TestFolder();
+        string source = t.CreateImage("wide.jpg", 64, 64, MagickFormat.Jpeg,
+            customize: img => img.SetProfile(ColorProfiles.AdobeRGB1998));
+
+        // Riferimento: la stessa pipeline in PNG, senza perdite e con il suo profilo.
+        string reference = await ConvertAsync(t, source, new ConversionOptions { TargetFormatId = "png", ConvertToSrgb = convertToSrgb });
+        string output = await ConvertAsync(t, source, new ConversionOptions { TargetFormatId = "heic", ConvertToSrgb = convertToSrgb, Quality = 95 });
+
+        using var result = new MagickImage(output);
+        Assert.Equal(expectedProfile, result.GetColorProfile()?.Description);
+        using var expected = new MagickImage(reference);
+        AssertClose(expected.GetPixels().GetPixel(32, 32).ToColor()!, result.GetPixels().GetPixel(32, 32).ToColor()!);
+    }
+
+    private static void AssertClose(IMagickColor<ushort> expected, IMagickColor<ushort> actual)
+    {
+        // Codificatore di Windows e decodificatore libheif non convertono YUV allo stesso modo:
+        // anche un colore piatto torna con alcuni livelli di scarto sui colori saturi.
+        const int tolerance = 12 * 257;
+        Assert.True(Math.Abs(expected.R - actual.R) <= tolerance && Math.Abs(expected.G - actual.G) <= tolerance
+            && Math.Abs(expected.B - actual.B) <= tolerance, $"Expected {expected}, got {actual}");
+    }
+
+    [Fact]
+    public async Task Convert_ToHeic_KeepAll_CopiesXmpTextsAndListsButNotOrientation()
+    {
+        SkipWithoutEncoder();
+        using var t = new TestFolder();
+        string source = t.CreateImage("tagged.jpg", 64, 64, MagickFormat.Jpeg, customize: AddXmp);
+
+        string output = await ConvertAsync(t, source, new ConversionOptions { TargetFormatId = "heic" });
+
+        string? xmp = ReadXmp(output);
+        Assert.NotNull(xmp);
+        var props = Core.IO.XmpProperties.Read(System.Text.Encoding.UTF8.GetBytes(xmp));
+        Assert.Contains(props, p => p.Name == "Rating" && p.Values[0] == "4");
+        Assert.Contains(props, p => p.Name == "City" && p.Values[0] == "Milano");
+        Assert.Contains(props, p => p.Name == "subject" && p.ArrayKind == Core.IO.XmpArrayKind.Bag && p.Values.SequenceEqual(["lago", "tramonto"]));
+        Assert.Contains(props, p => p.Name == "title" && p.ArrayKind == Core.IO.XmpArrayKind.Alt && p.Values[0] == "Titolo di prova");
+        Assert.DoesNotContain(props, p => p.Name == "Orientation");
+    }
+
+    [Theory]
+    [InlineData(MetadataMode.RemoveGps)]
+    [InlineData(MetadataMode.RemoveAll)]
+    public async Task Convert_ToHeic_RemovingMetadata_WritesNoXmp(MetadataMode mode)
+    {
+        SkipWithoutEncoder();
+        using var t = new TestFolder();
+        string source = t.CreateImage("tagged.jpg", 64, 64, MagickFormat.Jpeg, customize: AddXmp);
+
+        string output = await ConvertAsync(t, source, new ConversionOptions { TargetFormatId = "heic", MetadataMode = mode });
+
+        Assert.Null(ReadXmp(output));
+    }
+
+    [Fact]
+    public void XmpProperties_ReadsTextsAndListsAndSkipsStructures()
+    {
+        const string packet =
+            "<x:xmpmeta xmlns:x='adobe:ns:meta/'><rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>" +
+            "<rdf:Description rdf:about='' xmlns:a='urn:a' a:Attr='1'>" +
+            "<a:Text>t</a:Text>" +
+            "<a:Seq><rdf:Seq><rdf:li>x</rdf:li><rdf:li>y</rdf:li></rdf:Seq></a:Seq>" +
+            "<a:Link rdf:resource='urn:other'/>" +
+            "<a:Struct rdf:parseType='Resource'><a:Inner>i</a:Inner></a:Struct>" +
+            "<a:Nested><rdf:Bag><rdf:li><a:Inner>i</a:Inner></rdf:li></rdf:Bag></a:Nested>" +
+            "</rdf:Description></rdf:RDF></x:xmpmeta>\0\0  ";
+
+        var props = Core.IO.XmpProperties.Read(System.Text.Encoding.UTF8.GetBytes(packet));
+
+        Assert.Equal(["Attr", "Text", "Seq"], props.Select(p => p.Name));
+        Assert.Equal(Core.IO.XmpArrayKind.Seq, props[2].ArrayKind);
+        Assert.Equal(["x", "y"], props[2].Values);
+    }
+
+    [Fact]
+    public void XmpProperties_IgnoresInvalidXmlAndDtd()
+    {
+        Assert.Empty(Core.IO.XmpProperties.Read("not xml"u8.ToArray()));
+        Assert.Empty(Core.IO.XmpProperties.Read("<!DOCTYPE x [<!ENTITY e 'v'>]><x>&e;</x>"u8.ToArray()));
+    }
+
     [Fact]
     public async Task Convert_ToHeic_LowerQualityMakesSmallerFiles()
     {

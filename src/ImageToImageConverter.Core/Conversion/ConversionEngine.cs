@@ -256,10 +256,23 @@ public static class ConversionEngine
 
         if (format.UsesWindowsEncoder)
         {
-            // Il codificatore di Windows non incorpora profili colore: i pixel vanno sempre in sRGB.
-            ToSrgb(image);
+            // Un profilo RGB non sRGB (per esempio Display P3) rimasto dopo Process viene incorporato
+            // e i pixel restano nel suo spazio; altrimenti i pixel vanno in sRGB, che è il default senza profilo.
+            byte[]? icc = null;
+            if (image.GetColorProfile() is { } profile && !IsSrgb(profile)
+                && image.ColorSpace != ColorSpace.CMYK && profile.ColorSpace == ColorSpace.sRGB)
+            {
+                icc = profile.ToByteArray();
+            }
+            else
+            {
+                ToSrgb(image);
+            }
             int quality = Math.Clamp(options.Quality, 1, 100);
-            WicHeifEncoder.Encode(image, output, quality, options.MetadataMode == MetadataMode.RemoveAll ? null : image.GetExifProfile());
+            WicHeifEncoder.Encode(image, output, quality,
+                options.MetadataMode == MetadataMode.RemoveAll ? null : image.GetExifProfile(),
+                icc,
+                options.MetadataMode == MetadataMode.KeepAll ? image.GetXmpProfile()?.ToByteArray() : null);
             return;
         }
 
