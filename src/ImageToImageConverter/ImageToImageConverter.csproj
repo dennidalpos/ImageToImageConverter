@@ -14,7 +14,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Product>ImageToImageConverter</Product>
     <Description>Convert any image to any format, one file or thousands at a time.</Description>
-    <Version>2.3.1</Version>
+    <Version>2.3.2</Version>
     <!-- Lingue dell'interfaccia: inglese (neutra) e italiano. Esclude le risorse satellite di altre lingue. -->
     <SatelliteResourceLanguages>en;it</SatelliteResourceLanguages>
     <!-- ThemeMode (tema Fluent di sistema) è ancora marcato come sperimentale in WPF. -->
