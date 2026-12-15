@@ -44,6 +44,9 @@ public sealed class Choice<T> : ObservableObject
     public string Label => _fixedLabel ?? Loc.Get(_key!);
 
     public void RefreshLabel() => OnPropertyChanged(nameof(Label));
+
+    /// <summary>UI Automation names combo box items after ToString: screen readers read the label.</summary>
+    public override string ToString() => Label;
 }
 
 public enum ListFilter
