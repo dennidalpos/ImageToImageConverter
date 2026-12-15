@@ -163,6 +163,35 @@ public class ConversionEngineTests
         Assert.True(File.Exists(t.PathOf("out", "2024", "x.jpg")));
     }
 
+    /// <summary>
+    /// Valori attesi calcolati a parte con le matrici standard Adobe RGB (1998) e sRGB (D65)
+    /// e le rispettive curve di gamma, indipendenti da Magick.NET.
+    /// </summary>
+    [Theory]
+    [InlineData(100, 149, 237, 67, 150, 240)]
+    [InlineData(128, 128, 128, 129, 129, 129)]
+    public async Task ConvertToSrgb_AdobeRgbSource_MatchesTheReferenceValues(int r, int g, int b, int er, int eg, int eb)
+    {
+        using var t = new TestFolder();
+        string src = t.CreateImage("adobe.png", 32, 32, customize: img =>
+        {
+            img.Opaque(MagickColors.CornflowerBlue, MagickColor.FromRgb((byte)r, (byte)g, (byte)b));
+            img.SetProfile(ColorProfiles.AdobeRGB1998);
+        });
+
+        var summary = await Convert(t, new ConversionOptions { TargetFormatId = "png", ConvertToSrgb = true, NamePattern = "{name}_srgb" }, src);
+
+        Assert.Equal(1, summary.Converted);
+        using var result = new MagickImage(t.PathOf("adobe_srgb.png"));
+        var c = result.GetPixels().GetPixel(16, 16).ToColor()!;
+        int[] actual = [c.R / 257, c.G / 257, c.B / 257];
+        int[] expected = [er, eg, eb];
+        for (int i = 0; i < 3; i++)
+        {
+            Assert.True(Math.Abs(expected[i] - actual[i]) <= 2, $"Expected ({er},{eg},{eb}), got ({actual[0]},{actual[1]},{actual[2]})");
+        }
+    }
+
     [Fact]
     public async Task AnimatedGif_KeepsFrames_ToWebP()
     {
