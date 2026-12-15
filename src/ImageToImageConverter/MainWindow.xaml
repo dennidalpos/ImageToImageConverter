@@ -183,29 +183,30 @@
         <!-- ============================== Barra superiore ============================== -->
         <Border Grid.Row="0" Padding="16,12" BorderThickness="0,0,0,1"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-            <DockPanel LastChildFill="False">
+            <!-- Se la barra non ci sta, FitTopBar nasconde il sottotitolo e poi le scritte dei pulsanti. -->
+            <DockPanel x:Name="TopBar" LastChildFill="False" SizeChanged="OnTopBarSizeChanged">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
                     <Image Source="{StaticResource AppIconImage}" Width="28" Height="28" Margin="0,0,10,0"
                            VerticalAlignment="Center" AutomationProperties.Name="{l:Tr App_Title}" />
                     <StackPanel>
                         <TextBlock Text="{l:Tr App_Title}" FontSize="16" FontWeight="SemiBold" />
-                        <TextBlock Text="{l:Tr App_Subtitle}" FontSize="12"
+                        <TextBlock x:Name="AppSubtitle" Text="{l:Tr App_Subtitle}" FontSize="12"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                 </StackPanel>
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource ToolbarButton}" Command="{Binding AddFilesCommand}"
-                        ToolTip="{l:Tr AddFiles_Tip}">
+                        ToolTip="{l:Tr AddFiles_Tip}" AutomationProperties.Name="{l:Tr AddFiles}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE8E5;" Margin="0,0,8,0" />
-                        <TextBlock Text="{l:Tr AddFiles}" />
+                        <TextBlock x:Name="AddFilesText" Text="{l:Tr AddFiles}" />
                     </StackPanel>
                 </Button>
                 <Button DockPanel.Dock="Left" Style="{StaticResource ToolbarButton}" Command="{Binding AddFoldersCommand}"
-                        ToolTip="{l:Tr AddFolders_Tip}">
+                        ToolTip="{l:Tr AddFolders_Tip}" AutomationProperties.Name="{l:Tr AddFolders}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" Margin="0,0,8,0" />
-                        <TextBlock Text="{l:Tr AddFolders}" />
+                        <TextBlock x:Name="AddFoldersText" Text="{l:Tr AddFolders}" />
                     </StackPanel>
                 </Button>
                 <CheckBox DockPanel.Dock="Left" Content="{l:Tr IncludeSubfolders}" IsChecked="{Binding IncludeSubfolders}"
@@ -257,10 +258,10 @@
                 </Grid>
 
                 <Button DockPanel.Dock="Right" Style="{StaticResource ToolbarButton}" Command="{Binding ClearCommand}"
-                        ToolTip="{l:Tr Clear_Tip}">
+                        ToolTip="{l:Tr Clear_Tip}" AutomationProperties.Name="{l:Tr Clear}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" Margin="0,0,8,0" />
-                        <TextBlock Text="{l:Tr Clear}" />
+                        <TextBlock x:Name="ClearText" Text="{l:Tr Clear}" />
                     </StackPanel>
                 </Button>
             </DockPanel>

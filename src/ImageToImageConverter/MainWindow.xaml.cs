@@ -25,6 +25,9 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = viewModel;
         viewModel.WorkCompleted += (_, _) => FlashIfInactive();
+        // Le scritte cambiano larghezza con la lingua: si ricalcola dopo che i testi sono stati aggiornati.
+        Loc.Instance.LanguageChanged += (_, _) =>
+            Dispatcher.BeginInvoke(FitTopBar, System.Windows.Threading.DispatcherPriority.Loaded);
 
         var s = viewModel.Settings;
         Width = Math.Max(MinWidth, s.WindowWidth);
@@ -159,6 +162,62 @@ public partial class MainWindow : Window
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
         public static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
+    }
+
+    /// <summary>
+    /// Se la barra superiore non ci sta, nasconde prima il sottotitolo e poi le scritte di Aggiungi file,
+    /// Aggiungi cartella e Svuota elenco, che restano icone con tooltip e nome per l'automazione.
+    /// </summary>
+    private void OnTopBarSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged)
+        {
+            FitTopBar();
+        }
+    }
+
+    private void FitTopBar()
+    {
+        TextBlock[] labels = [AddFilesText, AddFoldersText, ClearText];
+        SetTopBarMode(subtitle: true, labels, text: true);
+        if (TopBarWidth() > TopBar.ActualWidth)
+        {
+            SetTopBarMode(subtitle: false, labels, text: true);
+            if (TopBarWidth() > TopBar.ActualWidth)
+            {
+                SetTopBarMode(subtitle: false, labels, text: false);
+            }
+        }
+    }
+
+    private void SetTopBarMode(bool subtitle, TextBlock[] labels, bool text)
+    {
+        AppSubtitle.Visibility = subtitle ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var label in labels)
+        {
+            label.Visibility = text ? Visibility.Visible : Visibility.Collapsed;
+            // L'icona accanto alla scritta ha un margine destro che senza scritta non serve.
+            if (VisualTreeHelper.GetParent(label) is Panel { Children: [FrameworkElement icon, ..] })
+            {
+                icon.Margin = text ? new Thickness(0, 0, 8, 0) : new Thickness(0);
+            }
+        }
+    }
+
+    /// <summary>Larghezza che i controlli della barra chiederebbero senza limiti.</summary>
+    private double TopBarWidth()
+    {
+        double width = 0;
+        foreach (UIElement child in TopBar.Children)
+        {
+            if (child.Visibility == Visibility.Collapsed)
+            {
+                continue;
+            }
+            child.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            width += child.DesiredSize.Width;
+        }
+        return width;
     }
 
     private ScrollViewer? _gridScroller;
