@@ -40,32 +40,39 @@ public static partial class LibHeifEncoder
     public static bool IsAvailable => _available.Value;
 
     /// <summary>
-    /// Codifica un'immagine a 8 bit senza trasparenza (la trasparenza va appiattita prima).
+    /// Codifica un'immagine a 8 bit. Se ha un canale alfa, libheif lo salva come immagine ausiliaria.
     /// <paramref name="exif"/> e <paramref name="xmp"/> vengono copiati per intero, tranne l'orientamento
     /// nell'XMP (l'immagine è già raddrizzata); <paramref name="iccProfile"/>, se presente, descrive i pixel.
     /// </summary>
     public static void Encode(IMagickImage<ushort> image, Stream output, int quality, IExifProfile? exif,
         byte[]? iccProfile = null, byte[]? xmp = null)
     {
-        byte[] rgb;
+        bool alpha = image.HasAlpha;
+        byte[] pixels;
         using (var px = image.GetPixelsUnsafe())
         {
-            rgb = px.ToByteArray(PixelMapping.RGB) ?? throw new InvalidOperationException("No pixel data.");
+            pixels = px.ToByteArray(alpha ? PixelMapping.RGBA : PixelMapping.RGB)
+                ?? throw new InvalidOperationException("No pixel data.");
         }
-        byte[] encoded = EncodeRgb(rgb, (int)image.Width, (int)image.Height, quality,
-            exif?.ToByteArray(), iccProfile, xmp == null ? null : WithoutOrientation(xmp));
+        byte[] encoded = EncodeRgb(pixels, (int)image.Width, (int)image.Height, quality,
+            exif?.ToByteArray(), iccProfile, xmp == null ? null : WithoutOrientation(xmp), alpha);
         output.Write(encoded, 0, encoded.Length);
     }
 
     internal static unsafe byte[] EncodeRgb(byte[] rgb, int width, int height, int quality,
-        byte[]? exif = null, byte[]? iccProfile = null, byte[]? xmp = null)
+        byte[]? exif = null, byte[]? iccProfile = null, byte[]? xmp = null, bool alpha = false)
     {
         EnsureInit();
+        int channels = alpha ? 4 : 3;
+        if (rgb.Length < (long)width * height * channels)
+        {
+            throw new ArgumentException("Pixel buffer is too small.", nameof(rgb));
+        }
         IntPtr ctx = heif_context_alloc();
         IntPtr img = IntPtr.Zero, encoder = IntPtr.Zero, handle = IntPtr.Zero;
         try
         {
-            Check(heif_image_create(width, height, ColorspaceRgb, ChromaInterleavedRgb, out img));
+            Check(heif_image_create(width, height, ColorspaceRgb, alpha ? ChromaInterleavedRgba : ChromaInterleavedRgb, out img));
             Check(heif_image_add_plane(img, ChannelInterleaved, width, height, 8));
             byte* plane = heif_image_get_plane(img, ChannelInterleaved, out int stride);
             if (plane == null)
@@ -76,7 +83,7 @@ public static partial class LibHeifEncoder
             {
                 for (int y = 0; y < height; y++)
                 {
-                    Buffer.MemoryCopy(src + (long)y * width * 3, plane + (long)y * stride, stride, width * 3);
+                    Buffer.MemoryCopy(src + (long)y * width * channels, plane + (long)y * stride, stride, width * channels);
                 }
             }
             if (iccProfile is { Length: > 0 })
@@ -198,6 +205,7 @@ public static partial class LibHeifEncoder
 
     private const int ColorspaceRgb = 1;
     private const int ChromaInterleavedRgb = 10;
+    private const int ChromaInterleavedRgba = 11;
     private const int ChannelInterleaved = 10;
     private const int CompressionHevc = 1;
 

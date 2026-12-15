@@ -66,7 +66,7 @@ iPhone photos come out as HEIC, cameras shoot RAW, the web wants WebP or AVIF, a
 
 When the app starts, it checks which output formats the bundled codecs can actually write and only lists those.
 
-\* HEIC output uses [libheif](https://github.com/strukturag/libheif) with the [kvazaar](https://github.com/ultravideo/kvazaar) HEVC encoder, both included in the app, so it works on any PC without the HEVC Video Extensions. HEIC files are written with 8-bit color and without transparency, so transparent areas become white and 10-bit or HDR sources are reduced to 8 bits. With sRGB conversion on, HEIC files are written in sRGB; with it off, the original color profile (for example Display P3) is embedded. According to the metadata option, they keep the EXIF data (camera, date, exposure, GPS) and the XMP data such as rating, title and keywords.
+\* HEIC output uses [libheif](https://github.com/strukturag/libheif) with the [kvazaar](https://github.com/ultravideo/kvazaar) HEVC encoder, both included in the app, so it works on any PC without the HEVC Video Extensions. HEIC files are written with 8-bit color and keep transparency (stored as an alpha image, as HEIF allows); 10-bit or HDR sources are reduced to 8 bits. With sRGB conversion on, HEIC files are written in sRGB; with it off, the original color profile (for example Display P3) is embedded. According to the metadata option, they keep the EXIF data (camera, date, exposure, GPS) and the XMP data such as rating, title and keywords.
 
 ## Getting started
 

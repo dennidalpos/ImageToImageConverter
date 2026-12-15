@@ -102,7 +102,7 @@ public static class FormatRegistry
                 note: T("Format_Jxl_Note")),
             // Scritto da libheif con kvazaar (vedi sotto), a 8 bit e senza trasparenza.
             new("heic", "HEIC / HEIF", MagickFormat.Heic, [".heic", ".heif", ".hif"],
-                supportsQuality: true, defaultQuality: 85, note: T("Format_Heic_Note")),
+                supportsQuality: true, supportsAlpha: true, defaultQuality: 85, note: T("Format_Heic_Note")),
             new("tiff", "TIFF", MagickFormat.Tiff, [".tiff", ".tif"],
                 supportsAlpha: true, note: T("Format_Tiff_Note")),
             new("bmp", "BMP", MagickFormat.Bmp, [".bmp", ".dib"], note: T("Format_Bmp_Note")),

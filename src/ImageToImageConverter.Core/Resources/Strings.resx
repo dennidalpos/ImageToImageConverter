@@ -36,7 +36,7 @@
     <value>iPhone and modern camera photos.</value>
   </data>
   <data name="Format_Heic_EncoderNote" xml:space="preserve">
-    <value>iPhone and modern camera photos. Written in 8 bits, without transparency.</value>
+    <value>iPhone and modern camera photos. Written in 8 bits, with transparency.</value>
   </data>
   <data name="Format_Tiff_Note" xml:space="preserve">
     <value>Lossless, for archiving and print.</value>

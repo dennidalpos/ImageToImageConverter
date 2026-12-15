@@ -45,7 +45,7 @@ public class HeicOutputTests
         Assert.True(heic.CanRead);
         Assert.True(heic.CanWrite);
         Assert.True(heic.UsesHeifEncoder);
-        Assert.False(heic.SupportsAlpha);
+        Assert.True(heic.SupportsAlpha);
         Assert.Contains(heic, FormatRegistry.Writable);
     }
 
@@ -106,18 +106,34 @@ public class HeicOutputTests
     }
 
     [Fact]
-    public async Task Convert_ToHeic_TransparentPng_IsFlattenedOnWhite()
+    public async Task Convert_ToHeic_TransparentPng_KeepsAlpha()
     {
         RequireEncoder();
         using var t = new TestFolder();
-        string source = t.CreateImage("logo.png", 64, 64, MagickFormat.Png, alpha: true,
-            customize: img => img.ColorAlpha(MagickColors.Transparent));
+        // Metà sinistra rossa opaca, metà destra trasparente.
+        string source = t.CreateImage("logo.png", 64, 64, MagickFormat.Png, alpha: true);
+
+        string output = await ConvertAsync(t, source, new ConversionOptions { TargetFormatId = "heic", Quality = 95 });
+
+        using var result = new MagickImage(output);
+        Assert.True(result.HasAlpha, "HEIC output lost the alpha channel.");
+        var opaque = result.GetPixels().GetPixel(10, 32).ToColor()!;
+        var clear = result.GetPixels().GetPixel(54, 32).ToColor()!;
+        Assert.True(opaque.A > 60000 && opaque.R > 50000 && opaque.G < 15000, $"Expected opaque red, got {opaque}");
+        Assert.True(clear.A < 5000, $"Expected transparent, got {clear}");
+    }
+
+    [Fact]
+    public async Task Convert_ToHeic_OpaqueImage_HasNoAlpha()
+    {
+        RequireEncoder();
+        using var t = new TestFolder();
+        string source = t.CreateImage("foto.jpg", 64, 48, MagickFormat.Jpeg);
 
         string output = await ConvertAsync(t, source, new ConversionOptions { TargetFormatId = "heic" });
 
         using var result = new MagickImage(output);
-        var pixel = result.GetPixels().GetPixel(32, 32).ToColor()!;
-        Assert.True(pixel.R > 60000 && pixel.G > 60000 && pixel.B > 60000, $"Expected white, got {pixel}");
+        Assert.False(result.HasAlpha);
     }
 
     private const string SampleXmp =

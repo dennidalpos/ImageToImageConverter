@@ -380,7 +380,7 @@
                           SelectionUnit="FullRow" GridLinesVisibility="None" RowHeight="34"
                           EnableRowVirtualization="True" EnableColumnVirtualization="True"
                           VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizingWhenGrouping="True"
-                          MouseDoubleClick="OnGridDoubleClick">
+                          MouseDoubleClick="OnGridDoubleClick" SizeChanged="OnGridSizeChanged">
                     <DataGrid.InputBindings>
                         <KeyBinding Key="Delete" Command="{Binding RemoveItemsCommand}"
                                     CommandParameter="{Binding SelectedItems, ElementName=FilesGrid}" />
@@ -405,15 +405,15 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="{l:Tr Col_Name}" Binding="{Binding FileName}" Width="1.6*" MinWidth="120" IsReadOnly="True"
+                        <DataGridTextColumn Header="{l:Tr Col_Name}" Binding="{Binding FileName}" Width="1.6*" MinWidth="110" IsReadOnly="True"
                                             ElementStyle="{StaticResource TrimmedCell}" />
-                        <DataGridTextColumn Header="{l:Tr Col_Folder}" Binding="{Binding RelativeFolder}" Width="*" MinWidth="100" IsReadOnly="True"
+                        <DataGridTextColumn x:Name="FolderColumn" Header="{l:Tr Col_Folder}" Binding="{Binding RelativeFolder}" Width="*" MinWidth="90" IsReadOnly="True"
                                             ElementStyle="{StaticResource TrimmedCell}" />
                         <DataGridTextColumn Header="{l:Tr Col_Format}" Binding="{Binding Format}" Width="90" MinWidth="90" IsReadOnly="True"
                                             ElementStyle="{StaticResource TrimmedCell}" />
-                        <DataGridTextColumn Header="{l:Tr Col_Resolution}" Binding="{Binding Resolution}" Width="110" MinWidth="110" IsReadOnly="True"
+                        <DataGridTextColumn x:Name="ResolutionColumn" Header="{l:Tr Col_Resolution}" Binding="{Binding Resolution}" Width="110" MinWidth="110" IsReadOnly="True"
                                             ElementStyle="{StaticResource CellText}" />
-                        <DataGridTextColumn Header="{l:Tr Col_Size}" Binding="{Binding SizeText}" SortMemberPath="SizeBytes" Width="100" MinWidth="100" IsReadOnly="True"
+                        <DataGridTextColumn x:Name="SizeColumn" Header="{l:Tr Col_Size}" Binding="{Binding SizeText}" SortMemberPath="SizeBytes" Width="100" MinWidth="100" IsReadOnly="True"
                                             ElementStyle="{StaticResource CellText}" />
                         <DataGridTemplateColumn Header="{l:Tr Col_State}" Width="125" MinWidth="125" SortMemberPath="State">
                             <DataGridTemplateColumn.CellTemplate>

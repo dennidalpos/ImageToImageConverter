@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.Input;
 using ImageToImageConverter.Localization;
 using ImageToImageConverter.ViewModels;
@@ -158,6 +159,77 @@ public partial class MainWindow : Window
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
         public static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
+    }
+
+    private ScrollViewer? _gridScroller;
+
+    /// <summary>
+    /// Quando la griglia è troppo stretta per le larghezze minime delle colonne, nasconde prima Dimensione,
+    /// poi Risoluzione, poi Cartella, così non serve lo scorrimento orizzontale. Le informazioni restano
+    /// nel pannello di anteprima e nel report CSV.
+    /// </summary>
+    private void OnGridSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged)
+        {
+            FitGridColumns();
+        }
+    }
+
+    private void FitGridColumns()
+    {
+        if (_gridScroller == null && FindChild<ScrollViewer>(FilesGrid) is { } scroller)
+        {
+            // La barra verticale che compare o sparisce cambia lo spazio per le colonne.
+            _gridScroller = scroller;
+            scroller.ScrollChanged += (_, e) =>
+            {
+                if (e.ViewportWidthChange != 0)
+                {
+                    FitGridColumns();
+                }
+            };
+        }
+        // Larghezza utile per le colonne, senza bordi e barra verticale.
+        double available = _gridScroller is { ViewportWidth: > 0 } sv ? sv.ViewportWidth : FilesGrid.ActualWidth - 20;
+        DataGridColumn[] optional = [SizeColumn, ResolutionColumn, FolderColumn];
+        double required = FilesGrid.Columns.Except(optional).Sum(c => c.MinWidth);
+        // Si mostrano a partire dall'ultima da nascondere (Cartella) finché c'è posto.
+        for (int i = optional.Length - 1; i >= 0; i--)
+        {
+            var column = optional[i];
+            bool fits = required + column.MinWidth <= available;
+            column.Visibility = fits ? Visibility.Visible : Visibility.Collapsed;
+            if (fits)
+            {
+                required += column.MinWidth;
+            }
+            else
+            {
+                for (int j = i - 1; j >= 0; j--)
+                {
+                    optional[j].Visibility = Visibility.Collapsed;
+                }
+                break;
+            }
+        }
+    }
+
+    private static T? FindChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match)
+            {
+                return match;
+            }
+            if (FindChild<T>(child) is { } nested)
+            {
+                return nested;
+            }
+        }
+        return null;
     }
 
     private void OnGridDoubleClick(object sender, MouseButtonEventArgs e)
