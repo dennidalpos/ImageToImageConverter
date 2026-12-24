@@ -251,6 +251,10 @@ public static class ConversionEngine
         }
 
         using var image = PickMainFrame(frames, item).Clone();
+        if (item.DetectedFormatId == "raw")
+        {
+            RawMetadata.AddExif(image, item.FullPath);
+        }
         Process(image, options, format);
         cancellationToken.ThrowIfCancellationRequested();
 

@@ -77,6 +77,10 @@ public static class ImageInspector
             item.Width = w;
             item.Height = h;
             item.HasAlpha = image.HasAlpha;
+            if (item.DetectedFormatId == "raw")
+            {
+                RawMetadata.AddExif(image, fullPath);
+            }
             ReadExif(image, item);
 
             if (w == 0 || h == 0)
