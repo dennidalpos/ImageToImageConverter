@@ -62,11 +62,13 @@ iPhone photos come out as HEIC, cameras shoot RAW, the web wants WebP or AVIF, a
 | HEIC / HEIF (iPhone photos) | ✓ | ✓ * |
 | PSD (flattened image) | ✓ | – |
 | SVG (rasterized) | ✓ | – |
-| Camera RAW: DNG, CR2, CR3, NEF, NRW, ARW, ORF, RW2, RAF, PEF, SRW and more | ✓ | – |
+| Camera RAW: DNG, CR2, CR3, NEF, NRW, ARW, ORF, RW2, RAF, PEF, SRW and more | ✓ † | – |
 
 When the app starts, it checks which output formats the bundled codecs can actually write and only lists those.
 
-\* HEIC output uses [libheif](https://github.com/strukturag/libheif) with the [kvazaar](https://github.com/ultravideo/kvazaar) HEVC encoder, both included in the app, so it works on any PC without the HEVC Video Extensions. HEIC files are written with 8-bit color and keep transparency (stored as an alpha image, as HEIF allows); 10-bit or HDR sources are reduced to 8 bits. With sRGB conversion on, HEIC files are written in sRGB; with it off, the original color profile (for example Display P3) is embedded. According to the metadata option, they keep the EXIF data (camera, date, exposure, GPS) and the XMP data such as rating, title and keywords.
+\* HEIC output uses [libheif](https://github.com/strukturag/libheif) with the [kvazaar](https://github.com/ultravideo/kvazaar) HEVC encoder, both included in the app, so it works on any PC without the HEVC Video Extensions. Opening HEIC files is up to the viewer: Windows Photos needs those extensions for any HEIC file, including iPhone originals. HEIC files are written with 8-bit color and keep transparency (stored as an alpha image, as HEIF allows); 10-bit or HDR sources are reduced to 8 bits. With sRGB conversion on, HEIC files are written in sRGB; with it off, the original color profile (for example Display P3) is embedded. According to the metadata option, they keep the EXIF data (camera, date, exposure, GPS) and the XMP data such as rating, title and keywords.
+
+† From the version after 2.6.1, RAW files show their capture date and camera, and converted copies keep both unless you strip the metadata. GPS position and exposure data are not carried over from RAW files. Brightness can differ from the camera's own JPEG, because the RAW data is developed with the decoder's default settings.
 
 ## Getting started
 
