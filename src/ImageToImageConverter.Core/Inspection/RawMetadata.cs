@@ -7,7 +7,8 @@ namespace ImageToImageConverter.Core.Inspection;
 
 /// <summary>
 /// Il decoder RAW non restituisce un profilo EXIF: legge i tag metadata direttamente dai
-/// contenitori TIFF-based (DNG, NEF, ARW, CR2, ORF, RW2, PEF, SRW...) o Canon CR3 (CMT1/CMT2/CMT4),
+/// contenitori TIFF-based (DNG, NEF, ARW, CR2, ORF, RW2, PEF, SRW...), Canon CR3 (CMT1/CMT2/CMT4)
+/// o dal JPEG APP1 incorporato in Fujifilm RAF e Panasonic RW2,
 /// usando gli attributi "dng:*" del decoder come fallback per marca, modello e data.
 /// </summary>
 internal static class RawMetadata
@@ -17,6 +18,10 @@ internal static class RawMetadata
     private const int MaxTagBytes = 64 * 1024;
     private const int MaxIsoBoxes = 256;
     private const int MaxFtypInspectBytes = 256;
+    private const int MaxJpegSegments = 64;
+
+    private static ReadOnlySpan<byte> RafMagic => "FUJIFILMCCD-RAW"u8;
+    private static ReadOnlySpan<byte> ExifPrefix => "Exif\0\0"u8;
 
     // UUID del contenitore metadati Canon nei file CR3 (85c0b687-820f-11e0-8111-f4ce462b6a48).
     private static ReadOnlySpan<byte> CanonMetaUuid =>
@@ -97,7 +102,7 @@ internal static class RawMetadata
                 return null;
             }
 
-            Span<byte> header = stackalloc byte[12];
+            Span<byte> header = stackalloc byte[16];
             int read = fs.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
             if (read < 8)
             {
@@ -111,7 +116,11 @@ internal static class RawMetadata
             {
                 ParseTiff(fs, 0, fileLength, exif, IfdKind.Ifd0, followSubIfds: true, visited);
             }
-            else if (read >= 12 && IsCr3Container(fs, fileLength, header))
+            else if (read >= 15 && header[..15].SequenceEqual(RafMagic))
+            {
+                ParseRaf(fs, fileLength, exif, visited);
+            }
+            else if (read >= 12 && IsCr3Container(fs, fileLength, header[..12]))
             {
                 ParseCr3(fs, fileLength, exif, visited);
             }
@@ -341,12 +350,117 @@ internal static class RawMetadata
 
         uint ifd0RelOffset = ReadUInt32(header.Slice(4, 4), littleEndian);
         long ifd0Offset = baseOffset + ifd0RelOffset;
-        ParseIfd(fs, baseOffset, containerEnd, ifd0Offset, littleEndian, rootKind, followSubIfds, exif, visited);
+        bool isPanasonicRaw = header[0] == 'I' && header[1] == 'I' && header[2] == 'U' && header[3] == 0;
+        ParseIfd(fs, baseOffset, containerEnd, ifd0Offset, littleEndian, rootKind, followSubIfds, isPanasonicRaw, exif, visited);
+    }
+
+    private static void ParseRaf(FileStream fs, long fileLength, ExifProfile exif, HashSet<long> visited)
+    {
+        if (fileLength < 92)
+        {
+            return;
+        }
+        fs.Seek(84, SeekOrigin.Begin);
+        Span<byte> ptr = stackalloc byte[8];
+        if (fs.ReadAtLeast(ptr, ptr.Length, throwOnEndOfStream: false) < ptr.Length)
+        {
+            return;
+        }
+        uint jpgOffset = BinaryPrimitives.ReadUInt32BigEndian(ptr[..4]);
+        uint jpgLength = BinaryPrimitives.ReadUInt32BigEndian(ptr.Slice(4, 4));
+        long jpgEnd = (long)jpgOffset + jpgLength;
+        if (jpgOffset >= 92 && jpgLength >= 4 && jpgEnd <= fileLength)
+        {
+            ParseJpegApp1Exif(fs, jpgOffset, jpgEnd, exif, visited);
+        }
+    }
+
+    private static void ParseJpegApp1Exif(
+        FileStream fs, long jpegStart, long jpegEnd, ExifProfile exif, HashSet<long> visited)
+    {
+        if (jpegStart < 0 || jpegStart + 4 > jpegEnd)
+        {
+            return;
+        }
+
+        fs.Seek(jpegStart, SeekOrigin.Begin);
+        Span<byte> soi = stackalloc byte[2];
+        if (fs.ReadAtLeast(soi, 2, throwOnEndOfStream: false) < 2 || soi[0] != 0xFF || soi[1] != 0xD8)
+        {
+            return;
+        }
+
+        long pos = jpegStart + 2;
+        Span<byte> b = stackalloc byte[2];
+        Span<byte> prefix = stackalloc byte[6];
+        for (int i = 0; i < MaxJpegSegments && pos + 2 <= jpegEnd; i++)
+        {
+            fs.Seek(pos, SeekOrigin.Begin);
+            if (fs.ReadAtLeast(b[..1], 1, throwOnEndOfStream: false) < 1 || b[0] != 0xFF)
+            {
+                return;
+            }
+            // Salta eventuali byte di riempimento 0xFF.
+            byte marker;
+            do
+            {
+                pos++;
+                if (pos >= jpegEnd)
+                {
+                    return;
+                }
+                if (fs.ReadAtLeast(b[..1], 1, throwOnEndOfStream: false) < 1)
+                {
+                    return;
+                }
+                marker = b[0];
+            } while (marker == 0xFF);
+            pos++;
+
+            // Fine degli header prima dello stream immagine (SOS o EOI).
+            if (marker is 0xDA or 0xD9 or 0x00)
+            {
+                return;
+            }
+            // Marker standalone senza campo lunghezza (RST0..RST7, TEM).
+            if (marker is >= 0xD0 and <= 0xD7 or 0x01)
+            {
+                continue;
+            }
+
+            if (pos + 2 > jpegEnd || fs.ReadAtLeast(b, 2, throwOnEndOfStream: false) < 2)
+            {
+                return;
+            }
+            ushort segLen = BinaryPrimitives.ReadUInt16BigEndian(b);
+            if (segLen < 2)
+            {
+                return;
+            }
+            long segDataStart = pos + 2;
+            long segEnd = pos + segLen;
+            if (segEnd > jpegEnd)
+            {
+                return;
+            }
+
+            if (marker == 0xE1 && segEnd - segDataStart >= ExifPrefix.Length + 8)
+            {
+                if (fs.ReadAtLeast(prefix, prefix.Length, throwOnEndOfStream: false) == prefix.Length
+                    && prefix.SequenceEqual(ExifPrefix))
+                {
+                    ParseTiff(fs, segDataStart + ExifPrefix.Length, segEnd, exif, IfdKind.Ifd0, followSubIfds: true, visited);
+                    return;
+                }
+            }
+
+            pos = segEnd;
+        }
     }
 
     private static void ParseIfd(
         FileStream fs, long baseOffset, long containerEnd, long ifdOffset, bool littleEndian,
-        IfdKind kind, bool followSubIfds, ExifProfile exif, HashSet<long> visited)
+        IfdKind kind, bool followSubIfds, bool isPanasonicRaw, ExifProfile exif, HashSet<long> visited)
     {
         if (ifdOffset < baseOffset || ifdOffset + 2 > containerEnd || !visited.Add(ifdOffset))
         {
@@ -381,6 +495,8 @@ internal static class RawMetadata
 
         long? exifSubOffset = null;
         long? gpsSubOffset = null;
+        long? jpgFromRawOffset = null;
+        uint jpgFromRawLen = 0;
 
         for (int i = 0; i < entryCount; i++)
         {
@@ -388,6 +504,20 @@ internal static class RawMetadata
             ushort tag = ReadUInt16(entry[..2], littleEndian);
             ushort type = ReadUInt16(entry.Slice(2, 2), littleEndian);
             uint count = ReadUInt32(entry.Slice(4, 4), littleEndian);
+
+            if (kind == IfdKind.Ifd0 && followSubIfds && isPanasonicRaw && tag == 0x002E)
+            {
+                if (type is 1 or 7 && count >= 4)
+                {
+                    long subOffset = baseOffset + ReadUInt32(entry.Slice(8, 4), littleEndian);
+                    if (subOffset >= baseOffset && subOffset + count <= containerEnd)
+                    {
+                        jpgFromRawOffset = subOffset;
+                        jpgFromRawLen = count;
+                    }
+                }
+                continue;
+            }
 
             if (kind == IfdKind.Ifd0 && followSubIfds && (tag == 0x8769 || tag == 0x8825))
             {
@@ -449,11 +579,40 @@ internal static class RawMetadata
 
         if (exifSubOffset is { } exifOff)
         {
-            ParseIfd(fs, baseOffset, containerEnd, exifOff, littleEndian, IfdKind.Exif, followSubIfds: false, exif, visited);
+            ParseIfd(fs, baseOffset, containerEnd, exifOff, littleEndian, IfdKind.Exif, followSubIfds: false, isPanasonicRaw: false, exif, visited);
         }
         if (gpsSubOffset is { } gpsOff)
         {
-            ParseIfd(fs, baseOffset, containerEnd, gpsOff, littleEndian, IfdKind.Gps, followSubIfds: false, exif, visited);
+            ParseIfd(fs, baseOffset, containerEnd, gpsOff, littleEndian, IfdKind.Gps, followSubIfds: false, isPanasonicRaw: false, exif, visited);
+        }
+        // Nei RAW Panasonic (RW2) alcuni tag come ISOSpeedRatings compaiono solo nel JPEG incorporato (tag 0x002E).
+        if (jpgFromRawOffset is { } jfrOff && jpgFromRawLen >= 4)
+        {
+            var embedded = new ExifProfile();
+            ParseJpegApp1Exif(fs, jfrOff, jfrOff + jpgFromRawLen, embedded, visited);
+            foreach (var value in embedded.Values)
+            {
+                if (exif.Values.All(existing => !Equals(existing.Tag, value.Tag)))
+                {
+                    CopyExifValue(exif, value);
+                }
+            }
+        }
+    }
+
+    private static void CopyExifValue(ExifProfile target, IExifValue value)
+    {
+        switch (value.Tag)
+        {
+            case ExifTag<string> t when value.GetValue() is string s: target.SetValue(t, s); break;
+            case ExifTag<byte> t when value.GetValue() is byte b: target.SetValue(t, b); break;
+            case ExifTag<byte[]> t when value.GetValue() is byte[] bs: target.SetValue(t, bs); break;
+            case ExifTag<ushort> t when value.GetValue() is ushort u: target.SetValue(t, u); break;
+            case ExifTag<ushort[]> t when value.GetValue() is ushort[] us: target.SetValue(t, us); break;
+            case ExifTag<uint> t when value.GetValue() is uint ui: target.SetValue(t, ui); break;
+            case ExifTag<Rational> t when value.GetValue() is Rational r: target.SetValue(t, r); break;
+            case ExifTag<Rational[]> t when value.GetValue() is Rational[] rs: target.SetValue(t, rs); break;
+            case ExifTag<SignedRational> t when value.GetValue() is SignedRational sr: target.SetValue(t, sr); break;
         }
     }
 

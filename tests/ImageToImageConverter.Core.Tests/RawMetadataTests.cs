@@ -206,6 +206,145 @@ public class RawMetadataTests
 
         // File inesistente.
         Assert.Null(RawMetadata.ReadExifFromFile(t.PathOf("missing.arw")));
+
+        // RAF con offset JPEG fuori scala.
+        string badRaf = t.PathOf("bad.raf");
+        var rafHeader = new byte[96];
+        "FUJIFILMCCD-RAW"u8.CopyTo(rafHeader);
+        BinaryPrimitives.WriteUInt32BigEndian(rafHeader.AsSpan(84, 4), 148);
+        BinaryPrimitives.WriteUInt32BigEndian(rafHeader.AsSpan(88, 4), 10_000);
+        File.WriteAllBytes(badRaf, rafHeader);
+        Assert.Null(RawMetadata.ReadExifFromFile(badRaf));
+    }
+
+    [Fact]
+    public void Raw_FujifilmRaf_ReadsEmbeddedJpegApp1Exif()
+    {
+        using var t = new TestFolder();
+        string path = t.PathOf("sample.raf");
+        byte[] jpeg = BuildJpegWithApp1Exif(BuildFullTiff(
+            littleEndian: true,
+            [
+                (0x010F, 2, 9, Ascii("FUJIFILM")),
+                (0x0110, 2, 5, Ascii("X-E1")),
+            ],
+            [
+                (0x829A, 5, 1, Rat(1, 30, true)),
+                (0x829D, 5, 1, Rat(80, 10, true)),
+                (0x8827, 3, 1, U16(3200, true)),
+                (0x9003, 2, 20, Ascii("2012:11:08 14:57:15")),
+                (0x920A, 5, 1, Rat(55, 1, true)),
+                (0xA433, 2, 9, Ascii("FUJIFILM")),
+                (0xA434, 2, 25, Ascii("XF18-55mmF2.8-4 R LM OIS")),
+            ],
+            []));
+
+        var raf = new byte[148 + jpeg.Length];
+        "FUJIFILMCCD-RAW"u8.CopyTo(raf);
+        BinaryPrimitives.WriteUInt32BigEndian(raf.AsSpan(84, 4), 148);
+        BinaryPrimitives.WriteUInt32BigEndian(raf.AsSpan(88, 4), (uint)jpeg.Length);
+        jpeg.CopyTo(raf, 148);
+        File.WriteAllBytes(path, raf);
+
+        var exif = RawMetadata.ReadExifFromFile(path);
+
+        Assert.NotNull(exif);
+        Assert.Equal("FUJIFILM", exif.GetValue(ExifTag.Make)?.Value);
+        Assert.Equal("X-E1", exif.GetValue(ExifTag.Model)?.Value);
+        Assert.Equal("2012:11:08 14:57:15", exif.GetValue(ExifTag.DateTimeOriginal)?.Value);
+        Assert.Equal(new Rational(1, 30, false), exif.GetValue(ExifTag.ExposureTime)?.Value);
+        Assert.Equal(new Rational(80, 10, false), exif.GetValue(ExifTag.FNumber)?.Value);
+        Assert.Equal([(ushort)3200], exif.GetValue(ExifTag.ISOSpeedRatings)?.Value!);
+        Assert.Equal(new Rational(55, 1, false), exif.GetValue(ExifTag.FocalLength)?.Value);
+        Assert.Equal("FUJIFILM", exif.GetValue(ExifTag.LensMake)?.Value);
+        Assert.Equal("XF18-55mmF2.8-4 R LM OIS", exif.GetValue(ExifTag.LensModel)?.Value);
+    }
+
+    [Fact]
+    public void Raw_PanasonicRw2_FillsMissingIsoFromJpgFromRaw()
+    {
+        using var t = new TestFolder();
+        string path = t.PathOf("sample.rw2");
+        byte[] embeddedJpeg = BuildJpegWithApp1Exif(BuildFullTiff(
+            littleEndian: true,
+            [
+                (0x010F, 2, 10, Ascii("Panasonic")),
+                (0x0110, 2, 8, Ascii("DMC-LX7")),
+            ],
+            [
+                (0x829A, 5, 1, Rat(1, 60, true)),
+                (0x829D, 5, 1, Rat(14, 10, true)),
+                (0x8827, 3, 1, U16(160, true)),
+                (0x9003, 2, 20, Ascii("2014:11:19 23:07:44")),
+                (0x920A, 5, 1, Rat(47, 10, true)),
+            ],
+            []));
+
+        // Costruisce un contenitore RW2 minimale ("IIU\0") con IFD0 contenente tag 0x002E (JpgFromRaw) e ExifIFD senza ISO.
+        const uint ifd0Off = 8;
+        const int ifd0Count = 4; // Make, Model, JpgFromRaw (0x002E), ExifIFD (0x8769)
+        uint exifOff = ifd0Off + 2 + ifd0Count * 12 + 4;
+        const int exifCount = 1; // ExposureTime soltanto
+        uint dataStart = exifOff + 2 + exifCount * 12 + 4;
+
+        using var ms = new MemoryStream();
+        using var data = new MemoryStream();
+        void WriteU16(Stream s, ushort v) { Span<byte> b = stackalloc byte[2]; BinaryPrimitives.WriteUInt16LittleEndian(b, v); s.Write(b); }
+        void WriteU32(Stream s, uint v) { Span<byte> b = stackalloc byte[4]; BinaryPrimitives.WriteUInt32LittleEndian(b, v); s.Write(b); }
+        uint AddData(byte[] bytes)
+        {
+            uint off = dataStart + (uint)data.Position;
+            data.Write(bytes);
+            if ((bytes.Length & 1) != 0) data.WriteByte(0);
+            return off;
+        }
+
+        byte[] makeB = Ascii("Panasonic");
+        uint makeOff = AddData(makeB);
+        byte[] modelB = Ascii("DMC-LX7");
+        uint modelOff = AddData(modelB);
+        uint expOff = AddData(Rat(10, 600, true));
+        uint jpgOff = AddData(embeddedJpeg);
+
+        ms.Write("IIU\0"u8);
+        WriteU32(ms, ifd0Off);
+        WriteU16(ms, ifd0Count);
+        WriteU16(ms, 0x002E); WriteU16(ms, 7); WriteU32(ms, (uint)embeddedJpeg.Length); WriteU32(ms, jpgOff);
+        WriteU16(ms, 0x010F); WriteU16(ms, 2); WriteU32(ms, (uint)makeB.Length); WriteU32(ms, makeOff);
+        WriteU16(ms, 0x0110); WriteU16(ms, 2); WriteU32(ms, (uint)modelB.Length); WriteU32(ms, modelOff);
+        WriteU16(ms, 0x8769); WriteU16(ms, 4); WriteU32(ms, 1); WriteU32(ms, exifOff);
+        WriteU32(ms, 0);
+
+        WriteU16(ms, exifCount);
+        WriteU16(ms, 0x829A); WriteU16(ms, 5); WriteU32(ms, 1); WriteU32(ms, expOff);
+        WriteU32(ms, 0);
+
+        ms.Write(data.ToArray());
+        File.WriteAllBytes(path, ms.ToArray());
+
+        var exif = RawMetadata.ReadExifFromFile(path);
+
+        Assert.NotNull(exif);
+        Assert.Equal("Panasonic", exif.GetValue(ExifTag.Make)?.Value);
+        Assert.Equal("DMC-LX7", exif.GetValue(ExifTag.Model)?.Value);
+        Assert.Equal(new Rational(10, 600, false), exif.GetValue(ExifTag.ExposureTime)?.Value);
+        Assert.Equal([(ushort)160], exif.GetValue(ExifTag.ISOSpeedRatings)?.Value!);
+        Assert.Equal(new Rational(14, 10, false), exif.GetValue(ExifTag.FNumber)?.Value);
+        Assert.Equal("2014:11:19 23:07:44", exif.GetValue(ExifTag.DateTimeOriginal)?.Value);
+    }
+
+    private static byte[] BuildJpegWithApp1Exif(byte[] tiffPayload)
+    {
+        int segLen = 2 + 6 + tiffPayload.Length;
+        using var ms = new MemoryStream();
+        ms.Write([0xFF, 0xD8, 0xFF, 0xE1]);
+        Span<byte> lenBuf = stackalloc byte[2];
+        BinaryPrimitives.WriteUInt16BigEndian(lenBuf, (ushort)segLen);
+        ms.Write(lenBuf);
+        ms.Write("Exif\0\0"u8);
+        ms.Write(tiffPayload);
+        ms.Write([0xFF, 0xD9]);
+        return ms.ToArray();
     }
 
     /// <summary>DNG minimo (mosaico a 16 bit non compresso) con marca, modello, data e opzionalmente ExifIFD + GPSIFD.</summary>
