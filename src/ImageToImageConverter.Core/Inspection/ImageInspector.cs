@@ -14,7 +14,6 @@ public static class ImageInspector
     {
         var item = new ImageItem { FullPath = fullPath, RootFolder = rootFolder };
         var extFormat = FormatRegistry.GetByPath(fullPath);
-        item.ExtensionFormatId = extFormat?.Id;
 
         FileInfo fi;
         try

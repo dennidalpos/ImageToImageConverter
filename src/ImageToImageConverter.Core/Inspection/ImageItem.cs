@@ -53,9 +53,6 @@ public sealed class ImageItem
 
     public string DetectedFormat => DetectedFormatText.ToString();
 
-    /// <summary>Id del formato atteso dall'estensione.</summary>
-    public string? ExtensionFormatId { get; set; }
-
     public bool HasAlpha { get; set; }
 
     public DateTime? DateTaken { get; set; }

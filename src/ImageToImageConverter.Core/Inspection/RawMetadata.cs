@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
 using ImageMagick;
+using ImageToImageConverter.Core.IO;
 
 namespace ImageToImageConverter.Core.Inspection;
 
@@ -21,7 +22,6 @@ internal static class RawMetadata
     private const int MaxJpegSegments = 64;
 
     private static ReadOnlySpan<byte> RafMagic => "FUJIFILMCCD-RAW"u8;
-    private static ReadOnlySpan<byte> ExifPrefix => "Exif\0\0"u8;
 
     // UUID del contenitore metadati Canon nei file CR3 (85c0b687-820f-11e0-8111-f4ce462b6a48).
     private static ReadOnlySpan<byte> CanonMetaUuid =>
@@ -140,20 +140,16 @@ internal static class RawMetadata
 
     private static bool TryDetectTiffHeader(ReadOnlySpan<byte> header, out bool littleEndian)
     {
-        if (header.Length >= 4)
+        if (header.Length >= 8 && TiffBinary.TryGetClassicEndianness(header, out littleEndian))
         {
-            if ((header[0] == 'I' && header[1] == 'I' && header[2] == 42 && header[3] == 0) ||
-                (header[0] == 'I' && header[1] == 'I' && header[2] == 'R' && (header[3] == 'O' || header[3] == 'S')) ||
-                (header[0] == 'I' && header[1] == 'I' && header[2] == 'U' && header[3] == 0))
-            {
-                littleEndian = true;
-                return true;
-            }
-            if (header[0] == 'M' && header[1] == 'M' && header[2] == 0 && header[3] == 42)
-            {
-                littleEndian = false;
-                return true;
-            }
+            return true;
+        }
+        if (header.Length >= 4 &&
+            ((header[0] == 'I' && header[1] == 'I' && header[2] == 'R' && (header[3] == 'O' || header[3] == 'S')) ||
+             (header[0] == 'I' && header[1] == 'I' && header[2] == 'U' && header[3] == 0)))
+        {
+            littleEndian = true;
+            return true;
         }
         littleEndian = true;
         return false;
@@ -348,7 +344,7 @@ internal static class RawMetadata
             return;
         }
 
-        uint ifd0RelOffset = ReadUInt32(header.Slice(4, 4), littleEndian);
+        uint ifd0RelOffset = TiffBinary.ReadUInt32(header.Slice(4, 4), littleEndian);
         long ifd0Offset = baseOffset + ifd0RelOffset;
         bool isPanasonicRaw = header[0] == 'I' && header[1] == 'I' && header[2] == 'U' && header[3] == 0;
         ParseIfd(fs, baseOffset, containerEnd, ifd0Offset, littleEndian, rootKind, followSubIfds, isPanasonicRaw, exif, visited);
@@ -444,12 +440,12 @@ internal static class RawMetadata
                 return;
             }
 
-            if (marker == 0xE1 && segEnd - segDataStart >= ExifPrefix.Length + 8)
+            if (marker == 0xE1 && segEnd - segDataStart >= TiffBinary.ExifPrefix.Length + 8)
             {
                 if (fs.ReadAtLeast(prefix, prefix.Length, throwOnEndOfStream: false) == prefix.Length
-                    && prefix.SequenceEqual(ExifPrefix))
+                    && prefix.SequenceEqual(TiffBinary.ExifPrefix))
                 {
-                    ParseTiff(fs, segDataStart + ExifPrefix.Length, segEnd, exif, IfdKind.Ifd0, followSubIfds: true, visited);
+                    ParseTiff(fs, segDataStart + TiffBinary.ExifPrefix.Length, segEnd, exif, IfdKind.Ifd0, followSubIfds: true, visited);
                     return;
                 }
             }
@@ -474,7 +470,7 @@ internal static class RawMetadata
             return;
         }
 
-        int entryCount = ReadUInt16(countBuf, littleEndian);
+        int entryCount = TiffBinary.ReadUInt16(countBuf, littleEndian);
         if (entryCount <= 0 || entryCount > MaxIfdEntries)
         {
             return;
@@ -501,15 +497,15 @@ internal static class RawMetadata
         for (int i = 0; i < entryCount; i++)
         {
             ReadOnlySpan<byte> entry = entries.AsSpan(i * 12, 12);
-            ushort tag = ReadUInt16(entry[..2], littleEndian);
-            ushort type = ReadUInt16(entry.Slice(2, 2), littleEndian);
-            uint count = ReadUInt32(entry.Slice(4, 4), littleEndian);
+            ushort tag = TiffBinary.ReadUInt16(entry[..2], littleEndian);
+            ushort type = TiffBinary.ReadUInt16(entry.Slice(2, 2), littleEndian);
+            uint count = TiffBinary.ReadUInt32(entry.Slice(4, 4), littleEndian);
 
             if (kind == IfdKind.Ifd0 && followSubIfds && isPanasonicRaw && tag == 0x002E)
             {
                 if (type is 1 or 7 && count >= 4)
                 {
-                    long subOffset = baseOffset + ReadUInt32(entry.Slice(8, 4), littleEndian);
+                    long subOffset = baseOffset + TiffBinary.ReadUInt32(entry.Slice(8, 4), littleEndian);
                     if (subOffset >= baseOffset && subOffset + count <= containerEnd)
                     {
                         jpgFromRawOffset = subOffset;
@@ -519,14 +515,14 @@ internal static class RawMetadata
                 continue;
             }
 
-            if (kind == IfdKind.Ifd0 && followSubIfds && (tag == 0x8769 || tag == 0x8825))
+            if (kind == IfdKind.Ifd0 && followSubIfds && (tag == TiffBinary.TagExifIfd || tag == TiffBinary.TagGpsIfd))
             {
                 if (count == 1 && type is 4 or 13)
                 {
-                    long subOffset = baseOffset + ReadUInt32(entry.Slice(8, 4), littleEndian);
+                    long subOffset = baseOffset + TiffBinary.ReadUInt32(entry.Slice(8, 4), littleEndian);
                     if (subOffset >= baseOffset && subOffset < containerEnd)
                     {
-                        if (tag == 0x8769)
+                        if (tag == TiffBinary.TagExifIfd)
                         {
                             exifSubOffset = subOffset;
                         }
@@ -544,7 +540,7 @@ internal static class RawMetadata
                 continue;
             }
 
-            int elemSize = GetTypeSize(type);
+            int elemSize = TiffBinary.GetTypeSize(type);
             long totalBytes = (long)count * elemSize;
             if (count == 0 || elemSize == 0 || totalBytes <= 0 || totalBytes > MaxTagBytes)
             {
@@ -559,7 +555,7 @@ internal static class RawMetadata
             }
             else
             {
-                uint relOffset = ReadUInt32(entry.Slice(8, 4), littleEndian);
+                uint relOffset = TiffBinary.ReadUInt32(entry.Slice(8, 4), littleEndian);
                 long absOffset = baseOffset + relOffset;
                 if (absOffset < baseOffset || absOffset + totalBytes > containerEnd)
                 {
@@ -772,7 +768,7 @@ internal static class RawMetadata
     {
         if (type == 3 && count >= 1 && data.Length >= 2)
         {
-            exif.SetValue(tag, ReadUInt16(data[..2], littleEndian));
+            exif.SetValue(tag, TiffBinary.ReadUInt16(data[..2], littleEndian));
         }
     }
 
@@ -785,11 +781,11 @@ internal static class RawMetadata
         }
         if (type == 4 && data.Length >= 4)
         {
-            exif.SetValue(tag, ReadUInt32(data[..4], littleEndian));
+            exif.SetValue(tag, TiffBinary.ReadUInt32(data[..4], littleEndian));
         }
         else if (type == 3 && data.Length >= 2)
         {
-            exif.SetValue(tag, ReadUInt16(data[..2], littleEndian));
+            exif.SetValue(tag, TiffBinary.ReadUInt16(data[..2], littleEndian));
         }
     }
 
@@ -805,7 +801,7 @@ internal static class RawMetadata
             ushort[] values = new ushort[count];
             for (int i = 0; i < count; i++)
             {
-                values[i] = ReadUInt16(data.Slice(i * 2, 2), littleEndian);
+                values[i] = TiffBinary.ReadUInt16(data.Slice(i * 2, 2), littleEndian);
             }
             exif.SetValue(ExifTag.ISOSpeedRatings, values);
         }
@@ -814,7 +810,7 @@ internal static class RawMetadata
             ushort[] values = new ushort[count];
             for (int i = 0; i < count; i++)
             {
-                uint v = ReadUInt32(data.Slice(i * 4, 4), littleEndian);
+                uint v = TiffBinary.ReadUInt32(data.Slice(i * 4, 4), littleEndian);
                 if (v > ushort.MaxValue)
                 {
                     return;
@@ -832,8 +828,8 @@ internal static class RawMetadata
         {
             return;
         }
-        uint num = ReadUInt32(data[..4], littleEndian);
-        uint den = ReadUInt32(data.Slice(4, 4), littleEndian);
+        uint num = TiffBinary.ReadUInt32(data[..4], littleEndian);
+        uint den = TiffBinary.ReadUInt32(data.Slice(4, 4), littleEndian);
         if (den == 0)
         {
             return;
@@ -851,8 +847,8 @@ internal static class RawMetadata
         var values = new Rational[count];
         for (int i = 0; i < count; i++)
         {
-            uint num = ReadUInt32(data.Slice(i * 8, 4), littleEndian);
-            uint den = ReadUInt32(data.Slice(i * 8 + 4, 4), littleEndian);
+            uint num = TiffBinary.ReadUInt32(data.Slice(i * 8, 4), littleEndian);
+            uint den = TiffBinary.ReadUInt32(data.Slice(i * 8 + 4, 4), littleEndian);
             if (den == 0)
             {
                 return;
@@ -869,30 +865,12 @@ internal static class RawMetadata
         {
             return;
         }
-        int num = ReadInt32(data[..4], littleEndian);
-        int den = ReadInt32(data.Slice(4, 4), littleEndian);
+        int num = TiffBinary.ReadInt32(data[..4], littleEndian);
+        int den = TiffBinary.ReadInt32(data.Slice(4, 4), littleEndian);
         if (den == 0)
         {
             return;
         }
         exif.SetValue(tag, new SignedRational(num, den, simplify: false));
     }
-
-    private static int GetTypeSize(ushort type) => type switch
-    {
-        1 or 2 or 6 or 7 => 1,
-        3 or 8 => 2,
-        4 or 9 or 11 or 13 => 4,
-        5 or 10 or 12 => 8,
-        _ => 0,
-    };
-
-    private static ushort ReadUInt16(ReadOnlySpan<byte> span, bool littleEndian) =>
-        littleEndian ? BinaryPrimitives.ReadUInt16LittleEndian(span) : BinaryPrimitives.ReadUInt16BigEndian(span);
-
-    private static uint ReadUInt32(ReadOnlySpan<byte> span, bool littleEndian) =>
-        littleEndian ? BinaryPrimitives.ReadUInt32LittleEndian(span) : BinaryPrimitives.ReadUInt32BigEndian(span);
-
-    private static int ReadInt32(ReadOnlySpan<byte> span, bool littleEndian) =>
-        littleEndian ? BinaryPrimitives.ReadInt32LittleEndian(span) : BinaryPrimitives.ReadInt32BigEndian(span);
 }

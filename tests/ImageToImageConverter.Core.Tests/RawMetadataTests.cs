@@ -516,7 +516,7 @@ public class RawMetadataTests
         [
             (0x010F, 2, 6, Ascii("Canon")),
             (0x0110, 2, 7, Ascii("EOS R6")),
-        ], isRootIfd0: true));
+        ]));
 
         byte[] cmt2 = IsoBox("CMT2", BuildSingleIfdTiff(true,
         [
@@ -527,7 +527,7 @@ public class RawMetadataTests
             (0x920A, 5, 1, Rat(35, 1, true)),
             (0xA433, 2, 6, Ascii("Canon")),
             (0xA434, 2, 25, Ascii("RF35mm F1.8 MACRO IS STM")),
-        ], isRootIfd0: false));
+        ]));
 
         byte[] cmt4 = IsoBox("CMT4", BuildSingleIfdTiff(true,
         [
@@ -535,7 +535,7 @@ public class RawMetadataTests
             (0x0002, 5, 3, [.. Rat(45, 1, true), .. Rat(28, 1, true), .. Rat(0, 1, true)]),
             (0x0003, 2, 2, Ascii("E")),
             (0x0004, 5, 3, [.. Rat(9, 1, true), .. Rat(11, 1, true), .. Rat(0, 1, true)]),
-        ], isRootIfd0: false));
+        ]));
 
         // Usa un box largesize (64-bit) attorno a CMT1 per coprire anche il ramo size==1.
         byte[] canonUuid = IsoBoxLarge("uuid", [.. canonUuidId, .. cmt1, .. cmt2, .. cmt4]);
@@ -563,9 +563,8 @@ public class RawMetadataTests
     }
 
     private static byte[] BuildSingleIfdTiff(
-        bool littleEndian, List<(ushort Tag, ushort Type, uint Count, byte[] Data)> entries, bool isRootIfd0)
+        bool littleEndian, List<(ushort Tag, ushort Type, uint Count, byte[] Data)> entries)
     {
-        _ = isRootIfd0;
         return BuildFullTiff(littleEndian, entries, [], []);
     }
 

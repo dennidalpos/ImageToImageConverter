@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using ImageMagick;
 using ImageToImageConverter.Core.Conversion;
 using ImageToImageConverter.Core.Formats;
@@ -194,12 +195,19 @@ public class HeicOutputTests
 
         string? xmp = ReadXmp(output);
         Assert.NotNull(xmp);
-        var props = Core.IO.XmpProperties.Read(System.Text.Encoding.UTF8.GetBytes(xmp));
-        Assert.Contains(props, p => p.Name == "Rating" && p.Values[0] == "4");
-        Assert.Contains(props, p => p.Name == "City" && p.Values[0] == "Milano");
-        Assert.Contains(props, p => p.Name == "subject" && p.ArrayKind == Core.IO.XmpArrayKind.Bag && p.Values.SequenceEqual(["lago", "tramonto"]));
-        Assert.Contains(props, p => p.Name == "title" && p.ArrayKind == Core.IO.XmpArrayKind.Alt && p.Values[0] == "Titolo di prova");
-        Assert.DoesNotContain(props, p => p.Name == "Orientation");
+        var doc = XDocument.Parse(xmp.TrimEnd('\0', ' ', '\r', '\n', '\t'));
+        XNamespace rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+        XNamespace xmpNs = "http://ns.adobe.com/xap/1.0/";
+        XNamespace photoshop = "http://ns.adobe.com/photoshop/1.0/";
+        XNamespace dc = "http://purl.org/dc/elements/1.1/";
+        XNamespace tiff = "http://ns.adobe.com/tiff/1.0/";
+
+        var description = Assert.Single(doc.Descendants(rdf + "Description"));
+        Assert.Equal("4", description.Attribute(xmpNs + "Rating")?.Value);
+        Assert.Equal("Milano", description.Element(photoshop + "City")?.Value);
+        Assert.Equal(["lago", "tramonto"], description.Element(dc + "subject")?.Element(rdf + "Bag")?.Elements(rdf + "li").Select(e => e.Value)!);
+        Assert.Equal("Titolo di prova", description.Element(dc + "title")?.Element(rdf + "Alt")?.Element(rdf + "li")?.Value);
+        Assert.DoesNotContain(doc.Descendants(), e => e.Name == tiff + "Orientation" || e.Attribute(tiff + "Orientation") != null);
     }
 
     [Theory]
@@ -214,33 +222,6 @@ public class HeicOutputTests
         string output = await ConvertAsync(t, source, new ConversionOptions { TargetFormatId = "heic", MetadataMode = mode });
 
         Assert.Null(ReadXmp(output));
-    }
-
-    [Fact]
-    public void XmpProperties_ReadsTextsAndListsAndSkipsStructures()
-    {
-        const string packet =
-            "<x:xmpmeta xmlns:x='adobe:ns:meta/'><rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>" +
-            "<rdf:Description rdf:about='' xmlns:a='urn:a' a:Attr='1'>" +
-            "<a:Text>t</a:Text>" +
-            "<a:Seq><rdf:Seq><rdf:li>x</rdf:li><rdf:li>y</rdf:li></rdf:Seq></a:Seq>" +
-            "<a:Link rdf:resource='urn:other'/>" +
-            "<a:Struct rdf:parseType='Resource'><a:Inner>i</a:Inner></a:Struct>" +
-            "<a:Nested><rdf:Bag><rdf:li><a:Inner>i</a:Inner></rdf:li></rdf:Bag></a:Nested>" +
-            "</rdf:Description></rdf:RDF></x:xmpmeta>\0\0  ";
-
-        var props = Core.IO.XmpProperties.Read(System.Text.Encoding.UTF8.GetBytes(packet));
-
-        Assert.Equal(["Attr", "Text", "Seq"], props.Select(p => p.Name));
-        Assert.Equal(Core.IO.XmpArrayKind.Seq, props[2].ArrayKind);
-        Assert.Equal(["x", "y"], props[2].Values);
-    }
-
-    [Fact]
-    public void XmpProperties_IgnoresInvalidXmlAndDtd()
-    {
-        Assert.Empty(Core.IO.XmpProperties.Read("not xml"u8.ToArray()));
-        Assert.Empty(Core.IO.XmpProperties.Read("<!DOCTYPE x [<!ENTITY e 'v'>]><x>&e;</x>"u8.ToArray()));
     }
 
     [Fact]

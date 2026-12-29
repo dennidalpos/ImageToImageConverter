@@ -4,16 +4,17 @@ using ImageToImageConverter.Core.Localization;
 
 namespace ImageToImageConverter.Core.IO;
 
-public static class SafeFile
+public static partial class SafeFile
 {
     /// <summary>Età oltre la quale un temporaneo dell'app è considerato abbandonato (crash o chiusura forzata).</summary>
     public static readonly TimeSpan StaleTempAge = TimeSpan.FromDays(1);
 
     // Stesso schema di GetTempPath: ".<nome>.<8 cifre esadecimali>.tmp".
-    private static readonly Regex OwnTempName = new(@"^\..+\.[0-9a-f]{8}\.tmp$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    [GeneratedRegex(@"^\..+\.[0-9a-f]{8}\.tmp$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex OwnTempNameRegex();
 
     /// <summary>True se il nome del file corrisponde ai temporanei creati da <see cref="GetTempPath"/>.</summary>
-    public static bool IsOwnTempFile(string path) => OwnTempName.IsMatch(Path.GetFileName(path));
+    public static bool IsOwnTempFile(string path) => OwnTempNameRegex().IsMatch(Path.GetFileName(path));
 
     /// <summary>
     /// Elimina un temporaneo dell'app rimasto da una sessione interrotta, solo se più vecchio di

@@ -57,7 +57,7 @@ public static partial class LibHeifEncoder
                 ?? throw new InvalidOperationException("No pixel data.");
         }
         byte[] encoded = EncodeRgb(pixels, (int)image.Width, (int)image.Height, quality,
-            NormalizeExif(exif, image.Width, image.Height), iccProfile, xmp == null ? null : WithoutOrientation(xmp), alpha);
+            ExifNormalizer.Normalize(exif, image.Width, image.Height), iccProfile, xmp == null ? null : WithoutOrientation(xmp), alpha);
         output.Write(encoded, 0, encoded.Length);
     }
 
@@ -165,44 +165,6 @@ public static partial class LibHeifEncoder
         string text = System.Text.Encoding.UTF8.GetString(xmp);
         string cleaned = OrientationRegex().Replace(text, "");
         return ReferenceEquals(text, cleaned) || text == cleaned ? xmp : System.Text.Encoding.UTF8.GetBytes(cleaned);
-    }
-
-    internal static byte[]? NormalizeExif(IExifProfile? exif, uint width, uint height)
-    {
-        byte[]? bytes = exif?.ToByteArray();
-        if (bytes is not { Length: > 0 })
-        {
-            return bytes;
-        }
-
-        // Lavora su una copia dai byte serializzati per non mutare il profilo del chiamante.
-        var copy = new ExifProfile(bytes);
-        bool changed = false;
-
-        if (copy.GetValue(ExifTag.Orientation) is { } orientation && orientation.Value != 1)
-        {
-            copy.SetValue(ExifTag.Orientation, (ushort)1);
-            changed = true;
-        }
-
-        var w = new Number(width);
-        var h = new Number(height);
-        changed |= UpdateDimension(copy, ExifTag.PixelXDimension, w);
-        changed |= UpdateDimension(copy, ExifTag.PixelYDimension, h);
-        changed |= UpdateDimension(copy, ExifTag.ImageWidth, w);
-        changed |= UpdateDimension(copy, ExifTag.ImageLength, h);
-
-        return changed ? copy.ToByteArray() : bytes;
-    }
-
-    private static bool UpdateDimension(ExifProfile profile, ExifTag<Number> tag, Number value)
-    {
-        if (profile.GetValue(tag) is { } current && current.Value != value)
-        {
-            profile.SetValue(tag, value);
-            return true;
-        }
-        return false;
     }
 
     private static bool Probe()

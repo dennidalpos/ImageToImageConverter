@@ -80,6 +80,4 @@ public sealed class ConversionOptions
 
     /// <summary>Numero di file elaborati in parallelo.</summary>
     public int MaxParallelism { get; set; } = Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
-
-    public ConversionOptions Clone() => (ConversionOptions)MemberwiseClone();
 }

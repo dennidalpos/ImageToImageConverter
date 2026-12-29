@@ -100,7 +100,7 @@ public static class FormatRegistry
             new("jxl", "JPEG XL", MagickFormat.Jxl, [".jxl"],
                 supportsQuality: true, supportsLossless: true, supportsAlpha: true, defaultQuality: 90,
                 note: T("Format_Jxl_Note")),
-            // Scritto da libheif con kvazaar (vedi sotto), a 8 bit e senza trasparenza.
+            // Scritto da libheif con kvazaar (vedi sotto), a 8 bit e con supporto alla trasparenza.
             new("heic", "HEIC / HEIF", MagickFormat.Heic, [".heic", ".heif", ".hif"],
                 supportsQuality: true, supportsAlpha: true, defaultQuality: 85, note: T("Format_Heic_Note")),
             new("tiff", "TIFF", MagickFormat.Tiff, [".tiff", ".tif"],

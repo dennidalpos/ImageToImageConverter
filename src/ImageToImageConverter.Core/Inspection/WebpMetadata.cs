@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using ImageMagick;
+using ImageToImageConverter.Core.IO;
 
 namespace ImageToImageConverter.Core.Inspection;
 
@@ -16,9 +17,6 @@ internal static class WebpMetadata
     private static ReadOnlySpan<byte> RiffMagic => "RIFF"u8;
     private static ReadOnlySpan<byte> WebpMagic => "WEBP"u8;
     private static ReadOnlySpan<byte> ExifFourCc => "EXIF"u8;
-    private static ReadOnlySpan<byte> ExifPrefix => "Exif\0\0"u8;
-    private static ReadOnlySpan<byte> TiffLittleEndian => "II*\0"u8;
-    private static ReadOnlySpan<byte> TiffBigEndian => "MM\0*"u8;
 
     /// <summary>
     /// Estrae il profilo EXIF dal chunk RIFF <c>"EXIF"</c> di un file WebP (statico o animato).
@@ -107,21 +105,22 @@ internal static class WebpMetadata
     private static IExifProfile? CreateExifProfile(byte[] raw)
     {
         byte[] data;
-        if (raw.AsSpan().StartsWith(ExifPrefix))
+        if (raw.AsSpan().StartsWith(TiffBinary.ExifPrefix))
         {
-            if (raw.Length < ExifPrefix.Length + MinTiffHeaderSize || !HasTiffHeader(raw.AsSpan(ExifPrefix.Length)))
+            if (raw.Length < TiffBinary.ExifPrefix.Length + MinTiffHeaderSize
+                || !TiffBinary.TryGetClassicEndianness(raw.AsSpan(TiffBinary.ExifPrefix.Length), out _))
             {
                 return null;
             }
             data = raw;
         }
-        else if (HasTiffHeader(raw))
+        else if (TiffBinary.TryGetClassicEndianness(raw, out _))
         {
             // Magick.NET 15.1.2 richiede il prefisso "Exif\0\0" in ExifProfile(byte[]),
             // mentre lo standard WebP memorizza byte TIFF grezzi nel chunk "EXIF".
-            data = new byte[ExifPrefix.Length + raw.Length];
-            ExifPrefix.CopyTo(data);
-            raw.CopyTo(data.AsSpan(ExifPrefix.Length));
+            data = new byte[TiffBinary.ExifPrefix.Length + raw.Length];
+            TiffBinary.ExifPrefix.CopyTo(data);
+            raw.CopyTo(data.AsSpan(TiffBinary.ExifPrefix.Length));
         }
         else
         {
@@ -130,11 +129,5 @@ internal static class WebpMetadata
 
         var profile = new ExifProfile(data);
         return profile.Values.Count > 0 ? profile : null;
-    }
-
-    private static bool HasTiffHeader(ReadOnlySpan<byte> data)
-    {
-        return data.Length >= MinTiffHeaderSize
-            && (data[..4].SequenceEqual(TiffLittleEndian) || data[..4].SequenceEqual(TiffBigEndian));
     }
 }
