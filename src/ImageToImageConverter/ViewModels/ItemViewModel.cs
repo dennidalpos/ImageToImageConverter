@@ -267,30 +267,3 @@ public sealed partial class ItemViewModel : ObservableObject
         || FullPath.Contains(search, StringComparison.OrdinalIgnoreCase)
         || Format.Contains(search, StringComparison.OrdinalIgnoreCase);
 }
-
-public static class Formatting
-{
-    public static string Bytes(long bytes)
-    {
-        if (bytes < 1024)
-        {
-            return bytes + " B";
-        }
-        double kb = bytes / 1024.0;
-        if (kb < 1024)
-        {
-            return kb.ToString("0.0") + " KB";
-        }
-        double mb = kb / 1024.0;
-        if (mb < 1024)
-        {
-            return mb.ToString("0.0") + " MB";
-        }
-        return (mb / 1024.0).ToString("0.00") + " GB";
-    }
-
-    public static string Duration(TimeSpan t) =>
-        t.TotalHours >= 1 ? $"{(int)t.TotalHours}h {t.Minutes:00}m"
-        : t.TotalMinutes >= 1 ? $"{(int)t.TotalMinutes}m {t.Seconds:00}s"
-        : $"{Math.Max(1, (int)Math.Round(t.TotalSeconds))}s";
-}
