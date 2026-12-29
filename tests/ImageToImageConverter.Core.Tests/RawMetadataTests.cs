@@ -209,7 +209,7 @@ public class RawMetadataTests
     }
 
     /// <summary>DNG minimo (mosaico a 16 bit non compresso) con marca, modello, data e opzionalmente ExifIFD + GPSIFD.</summary>
-    private static void WriteDng(string path, bool includeExifAndGps = false)
+    internal static void WriteDng(string path, bool includeExifAndGps = false)
     {
         const int width = 64, height = 48;
         static byte[] Ascii(string s) => Encoding.ASCII.GetBytes(s + "\0");

@@ -282,6 +282,21 @@ public static class ConversionEngine
 
         image.Format = format.MagickFormat;
         var imageDefines = CreateDefines(options, format);
+        if (format.Id == "tiff" && options.MetadataMode != MetadataMode.RemoveAll && image.GetExifProfile() is { } tiffExif)
+        {
+            using var buffer = new MemoryStream();
+            if (imageDefines != null)
+            {
+                image.Write(buffer, imageDefines);
+            }
+            else
+            {
+                image.Write(buffer, format.MagickFormat);
+            }
+            byte[] withExif = TiffExifWriter.InjectExif(buffer.ToArray(), tiffExif, image.Width, image.Height);
+            output.Write(withExif, 0, withExif.Length);
+            return;
+        }
         if (imageDefines != null)
         {
             image.Write(output, imageDefines);
