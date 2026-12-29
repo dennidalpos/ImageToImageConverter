@@ -115,8 +115,9 @@ dotnet test
 ```
 src/ImageToImageConverter.Core/          engine: formats, scanning, inspection, output planning, conversion, reports
 src/ImageToImageConverter/               WPF desktop app (MVVM, Fluent theme)
+native/win-x64/                          bundled libheif + kvazaar DLL and third-party licenses
 tests/ImageToImageConverter.Core.Tests/  xUnit tests, using images generated on the fly
-tools/                                   README screenshot and close-check scripts, sample image generator
+tools/                                   build-libheif.ps1, IconGenerator, SampleImages, screenshot and close-check scripts
 ```
 
 ## Support
