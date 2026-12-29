@@ -70,7 +70,16 @@ public static class ImageInspector
             uint w = image.Width;
             uint h = image.Height;
             var orientation = image.Orientation;
+            IExifProfile? exif = image.GetExifProfile();
+            if (exif == null && item.DetectedFormatId == "webp")
+            {
+                exif = WebpMetadata.ReadExifProfile(fullPath);
+            }
             if (orientation is Orientation.LeftTop or Orientation.RightTop or Orientation.RightBottom or Orientation.LeftBottom)
+            {
+                (w, h) = (h, w);
+            }
+            else if (orientation == Orientation.Undefined && exif != null && HasSwappedOrientation(exif))
             {
                 (w, h) = (h, w);
             }
@@ -80,8 +89,16 @@ public static class ImageInspector
             if (item.DetectedFormatId == "raw")
             {
                 RawMetadata.AddExif(image, fullPath);
+                exif = image.GetExifProfile();
             }
-            ReadExif(image, item);
+            if (exif != null)
+            {
+                ReadExif(exif, item);
+            }
+            else if (item.DetectedFormatId == "tiff")
+            {
+                ReadTiffAttributes(image, item);
+            }
 
             if (w == 0 || h == 0)
             {
@@ -122,36 +139,72 @@ public static class ImageInspector
         return item;
     }
 
-    private static void ReadExif(IMagickImage image, ImageItem item)
+    private static bool HasSwappedOrientation(IExifProfile exif)
     {
         try
         {
-            var exif = image.GetExifProfile();
-            if (exif == null)
-            {
-                return;
-            }
+            return exif.GetValue(ExifTag.Orientation)?.Value is 5 or 6 or 7 or 8;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static void ReadExif(IExifProfile? exif, ImageItem item)
+    {
+        if (exif == null)
+        {
+            return;
+        }
+        try
+        {
             string? taken = exif.GetValue(ExifTag.DateTimeOriginal)?.Value ?? exif.GetValue(ExifTag.DateTime)?.Value;
-            if (!string.IsNullOrWhiteSpace(taken) &&
-                DateTime.TryParseExact(taken.Trim().TrimEnd('\0'), "yyyy:MM:dd HH:mm:ss",
-                    System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var dt))
-            {
-                item.DateTaken = dt;
-            }
-            string? make = exif.GetValue(ExifTag.Make)?.Value?.Trim('\0', ' ');
-            string? model = exif.GetValue(ExifTag.Model)?.Value?.Trim('\0', ' ');
-            if (!string.IsNullOrEmpty(model))
-            {
-                item.CameraModel = !string.IsNullOrEmpty(make) && !model.StartsWith(make, StringComparison.OrdinalIgnoreCase)
-                    ? make + " " + model
-                    : model;
-            }
-            item.HasGps = exif.GetValue(ExifTag.GPSLatitude) != null || exif.GetValue(ExifTag.GPSLongitude) != null;
+            string? make = exif.GetValue(ExifTag.Make)?.Value;
+            string? model = exif.GetValue(ExifTag.Model)?.Value;
+            bool hasGps = exif.GetValue(ExifTag.GPSLatitude) != null || exif.GetValue(ExifTag.GPSLongitude) != null;
+            ApplyMetadata(item, taken, make, model, hasGps);
         }
         catch
         {
             // Metadati assenti o non leggibili: non bloccano l'analisi.
         }
+    }
+
+    private static void ReadTiffAttributes(IMagickImage image, ImageItem item)
+    {
+        try
+        {
+            // Magick.NET Ping non espone un ExifProfile per TIFF, ma valorizza gli attributi tiff:*/exif:*.
+            string? taken = image.GetAttribute("exif:DateTimeOriginal") ?? image.GetAttribute("tiff:timestamp");
+            string? make = image.GetAttribute("tiff:make");
+            string? model = image.GetAttribute("tiff:model");
+            bool hasGps = image.GetAttribute("exif:GPSLatitude") != null || image.GetAttribute("exif:GPSLongitude") != null;
+            ApplyMetadata(item, taken, make, model, hasGps);
+        }
+        catch
+        {
+            // Metadati assenti o non leggibili: non bloccano l'analisi.
+        }
+    }
+
+    private static void ApplyMetadata(ImageItem item, string? taken, string? make, string? model, bool hasGps)
+    {
+        if (!string.IsNullOrWhiteSpace(taken) &&
+            DateTime.TryParseExact(taken.Trim().TrimEnd('\0'), "yyyy:MM:dd HH:mm:ss",
+                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var dt))
+        {
+            item.DateTaken = dt;
+        }
+        make = make?.Trim('\0', ' ');
+        model = model?.Trim('\0', ' ');
+        if (!string.IsNullOrEmpty(model))
+        {
+            item.CameraModel = !string.IsNullOrEmpty(make) && !model.StartsWith(make, StringComparison.OrdinalIgnoreCase)
+                ? make + " " + model
+                : model;
+        }
+        item.HasGps = hasGps;
     }
 
     private static ImageItem Fail(ImageItem item, LocalizedText details)
