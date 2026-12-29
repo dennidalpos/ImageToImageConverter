@@ -256,4 +256,86 @@ public class HeicOutputTests
 
         Assert.True(low.Length < high.Length, $"q20 {low.Length} B, q95 {high.Length} B");
     }
+
+    private static void AddOrientedExif(MagickImage image, Orientation orientation, uint width, uint height)
+    {
+        AddExif(image);
+        var exif = image.GetExifProfile()!;
+        exif.SetValue(ExifTag.Orientation, (ushort)orientation);
+        exif.SetValue(ExifTag.PixelXDimension, new Number(width));
+        exif.SetValue(ExifTag.PixelYDimension, new Number(height));
+        image.SetProfile(exif);
+        image.Orientation = orientation;
+    }
+
+    [Theory]
+    [InlineData(Orientation.RightTop)]
+    [InlineData(Orientation.LeftBottom)]
+    public async Task Convert_ToHeic_RotatedJpeg_ResetsExifOrientationAndUpdatesDimensions(Orientation orientation)
+    {
+        RequireEncoder();
+        using var t = new TestFolder();
+        string source = t.CreateImage("rotated.jpg", 120, 80, MagickFormat.Jpeg,
+            customize: img => AddOrientedExif(img, orientation, 120, 80));
+
+        string output = await ConvertAsync(t, source, new ConversionOptions { TargetFormatId = "heic" });
+
+        using var result = new MagickImage(output);
+        Assert.Equal(80u, result.Width);
+        Assert.Equal(120u, result.Height);
+        Assert.True(result.Orientation is Orientation.TopLeft or Orientation.Undefined, $"Unexpected orientation: {result.Orientation}");
+
+        var exif = result.GetExifProfile();
+        Assert.NotNull(exif);
+        ushort? exifOrientation = exif.GetValue(ExifTag.Orientation)?.Value;
+        Assert.True(exifOrientation is null or 1, $"Expected EXIF Orientation 1 or null, got {exifOrientation}");
+        Assert.Equal(new Number(80), exif.GetValue(ExifTag.PixelXDimension)?.Value);
+        Assert.Equal(new Number(120), exif.GetValue(ExifTag.PixelYDimension)?.Value);
+        Assert.Equal("TestMaker", exif.GetValue(ExifTag.Make)?.Value);
+        Assert.Equal("Model 7", exif.GetValue(ExifTag.Model)?.Value);
+        Assert.Equal("2024:07:15 18:30:00", exif.GetValue(ExifTag.DateTimeOriginal)?.Value);
+        Assert.Equal(new Rational(45, 1), exif.GetValue(ExifTag.GPSLatitude)?.Value?[0]);
+        Assert.Equal(new Rational(9, 1), exif.GetValue(ExifTag.GPSLongitude)?.Value?[0]);
+    }
+
+    [Fact]
+    public async Task Convert_ToHeic_RotatedAndResizedJpeg_AlignsExifDimensionsWithResizedOutput()
+    {
+        RequireEncoder();
+        using var t = new TestFolder();
+        string source = t.CreateImage("rotated_resize.jpg", 120, 80, MagickFormat.Jpeg,
+            customize: img =>
+            {
+                AddOrientedExif(img, Orientation.RightTop, 120, 80);
+                var exif = img.GetExifProfile()!;
+                exif.SetValue(ExifTag.ImageWidth, new Number(120));
+                exif.SetValue(ExifTag.ImageLength, new Number(80));
+                img.SetProfile(exif);
+            });
+
+        string output = await ConvertAsync(t, source, new ConversionOptions
+        {
+            TargetFormatId = "heic",
+            ResizeMode = ResizeMode.LongestSide,
+            ResizeLongestSide = 60,
+        });
+
+        using var result = new MagickImage(output);
+        Assert.Equal(40u, result.Width);
+        Assert.Equal(60u, result.Height);
+        Assert.True(result.Orientation is Orientation.TopLeft or Orientation.Undefined, $"Unexpected orientation: {result.Orientation}");
+
+        var exif = result.GetExifProfile();
+        Assert.NotNull(exif);
+        ushort? exifOrientation = exif.GetValue(ExifTag.Orientation)?.Value;
+        Assert.True(exifOrientation is null or 1, $"Expected EXIF Orientation 1 or null, got {exifOrientation}");
+        Assert.Equal(new Number(40), exif.GetValue(ExifTag.PixelXDimension)?.Value);
+        Assert.Equal(new Number(60), exif.GetValue(ExifTag.PixelYDimension)?.Value);
+        Assert.Equal(new Number(40), exif.GetValue(ExifTag.ImageWidth)?.Value);
+        Assert.Equal(new Number(60), exif.GetValue(ExifTag.ImageLength)?.Value);
+        Assert.Equal("TestMaker", exif.GetValue(ExifTag.Make)?.Value);
+        Assert.Equal("Model 7", exif.GetValue(ExifTag.Model)?.Value);
+        Assert.Equal("2024:07:15 18:30:00", exif.GetValue(ExifTag.DateTimeOriginal)?.Value);
+        Assert.Equal(new Rational(45, 1), exif.GetValue(ExifTag.GPSLatitude)?.Value?[0]);
+    }
 }
