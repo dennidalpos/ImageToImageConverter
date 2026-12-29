@@ -68,7 +68,7 @@ When the app starts, it checks which output formats the bundled codecs can actua
 
 \* HEIC output uses [libheif](https://github.com/strukturag/libheif) with the [kvazaar](https://github.com/ultravideo/kvazaar) HEVC encoder, both included in the app, so it works on any PC without the HEVC Video Extensions. Opening HEIC files is up to the viewer: Windows Photos needs those extensions for any HEIC file, including iPhone originals. HEIC files are written with 8-bit color and keep transparency (stored as an alpha image, as HEIF allows); 10-bit or HDR sources are reduced to 8 bits. With sRGB conversion on, HEIC files are written in sRGB; with it off, the original color profile (for example Display P3) is embedded. According to the metadata option, they keep the EXIF data (camera, date, exposure, GPS) and the XMP data such as rating, title and keywords.
 
-† From 2.6.2, RAW files show their capture date and camera, and converted copies keep both unless you strip the metadata. GPS position and exposure data are not carried over from RAW files. Brightness can differ from the camera's own JPEG, because the RAW data is developed with the decoder's default settings.
+† RAW files show their capture date, camera and GPS position when present, and converted copies keep EXIF metadata (camera, date, exposure, lens and GPS) according to the metadata option. Brightness can differ from the camera's own JPEG, because the RAW data is developed with the decoder's default settings.
 
 ## Getting started
 
